@@ -93,6 +93,30 @@ const translations: Record<LangCode, Record<string, string>> = {
     'marketplace.startSelling': 'Become a Seller',
     'marketplace.listProduct': 'List Product',
     'marketplace.payOnDelivery': 'Pay on Delivery',
+
+    // Cultural Map Phase 4B
+    'map.searchPlaceholder': 'Search cultural places, districts, sectors...',
+    'map.sources': 'Sources & Citations',
+    'map.emptyTitle': 'No verified cultural locations are available yet.',
+    'map.emptySubtitle': 'Verified heritage locations will appear here as they are reviewed and published.',
+    'map.noSearchMatches': 'No cultural locations match your search.',
+    'map.errorTitle': "We couldn't load cultural locations right now.",
+    'map.retryBtn': 'Retry',
+    'map.province': 'Province',
+    'map.district': 'District',
+    'map.sector': 'Sector',
+    'map.category': 'Category',
+    'map.allCategories': 'All Categories',
+    'map.catMuseum': 'Museum',
+    'map.catHeritageSite': 'Heritage Site',
+    'map.catHistoricalSite': 'Historical Site',
+    'map.catCulturalInstitution': 'Cultural Institution',
+    'map.catCulturalLandscape': 'Cultural Landscape',
+    'map.catOther': 'Other',
+    'map.verifiedLocation': 'verified location',
+    'map.verifiedLocations': 'verified locations',
+    'map.clearSearch': 'Clear search',
+    'map.searchResults': 'Search Results',
   },
 
   rw: {
@@ -179,6 +203,19 @@ const translations: Record<LangCode, Record<string, string>> = {
     'marketplace.startSelling': 'Ba Umugurisha',
     'marketplace.listProduct': 'Shyiraho Igihangano',
     'marketplace.payOnDelivery': 'Kwishura Umaze Kwakira',
+
+    // Cultural Map Phase 4B
+    'map.searchPlaceholder': 'Shakisha ahantu ndangamuco, utarere, imirenge...',
+    'map.sources': 'Inkomoko n\'Inyandiko',
+    'map.emptyTitle': 'Nta hantu ndangamuco hemejwe harashyirwaho.',
+    'map.emptySubtitle': 'Ahantu ndangamuco hemejwe hazagaragara hano mu gihe haba hamaze gusuzumwa no kwemezwa.',
+    'map.noSearchMatches': 'Nta hantu ndangamuco gahuye n\'ibyo washakishije.',
+    'map.errorTitle': 'Ntitwabashije gupakurura ahantu ndangamuco ubu.',
+    'map.retryBtn': 'Ongera Ugerageze',
+    'map.province': 'Intara',
+    'map.district': 'Akarere',
+    'map.sector': 'Umurenge',
+    'map.category': 'Icyiciro',
   },
 
   fr: {
@@ -265,6 +302,19 @@ const translations: Record<LangCode, Record<string, string>> = {
     'marketplace.startSelling': 'Devenir Vendeur',
     'marketplace.listProduct': 'Lister un Produit',
     'marketplace.payOnDelivery': 'Paiement à la Livraison',
+
+    // Cultural Map Phase 4B
+    'map.searchPlaceholder': 'Rechercher lieux culturels, districts, secteurs...',
+    'map.sources': 'Sources & Citations',
+    'map.emptyTitle': 'Aucun lieu culturel vérifié n\'est encore disponible.',
+    'map.emptySubtitle': 'Les lieux du patrimoine vérifiés apparaîtront ici au fur et à mesure de leur révision et publication.',
+    'map.noSearchMatches': 'Aucun lieu culturel ne correspond à votre recherche.',
+    'map.errorTitle': 'Impossible de charger les lieux culturels pour le moment.',
+    'map.retryBtn': 'Réessayer',
+    'map.province': 'Province',
+    'map.district': 'District',
+    'map.sector': 'Secteur',
+    'map.category': 'Catégorie',
   },
 
   sw: {
@@ -351,6 +401,19 @@ const translations: Record<LangCode, Record<string, string>> = {
     'marketplace.startSelling': 'Muuza',
     'marketplace.listProduct': 'Weka Bidhaa',
     'marketplace.payOnDelivery': 'Lipa Wakati wa Kupokea',
+
+    // Cultural Map Phase 4B
+    'map.searchPlaceholder': 'Tafuta maeneo ya utamaduni, wilaya, sekta...',
+    'map.sources': 'Vyanzo na Nukuu',
+    'map.emptyTitle': 'Hakuna maeneo ya utamaduni yaliyothibitishwa yanayopatikana bado.',
+    'map.emptySubtitle': 'Maeneo ya urithi yaliyothibitishwa yataonekana hapa yakikaguliwa na kuchapishwa.',
+    'map.noSearchMatches': 'Hakuna maeneo ya utamaduni yanayolingana na utafutaji wako.',
+    'map.errorTitle': 'Hatukuweza kupakia maeneo ya utamaduni kwa sasa.',
+    'map.retryBtn': 'Jaribu Tena',
+    'map.province': 'Mkoa',
+    'map.district': 'Wilaya',
+    'map.sector': 'Sekta',
+    'map.category': 'Kipengele',
   },
 };
 

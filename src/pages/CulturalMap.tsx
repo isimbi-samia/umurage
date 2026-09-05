@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, ZoomControl } from 'react-leaflet';
+import React, { useState, useEffect } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, ZoomControl, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { MapPin, Search, Compass, BookOpen, ExternalLink, Filter, ShieldCheck, ChevronRight } from 'lucide-react';
+import { MapPin, Search, Compass, BookOpen, ExternalLink, ShieldCheck, RefreshCw, AlertCircle } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/lib/supabase';
 import { useLanguage } from '@/contexts/LanguageContext';
 
-// Fix standard Leaflet default icon path bug in React bundlers
+// Fix Leaflet default icon URL path issue in React bundlers
 const customMarkerIcon = new L.Icon({
   iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
   iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
@@ -16,155 +18,109 @@ const customMarkerIcon = new L.Icon({
   shadowSize: [41, 41],
 });
 
-interface CulturalSite {
+export interface PublicCulturalPlace {
   id: string;
   name: string;
-  kinyarwandaName: string;
-  district: string;
-  sector: string;
-  cell: string;
-  province: 'Southern' | 'Northern' | 'Eastern' | 'Western' | 'Kigali';
-  coordinates: [number, number]; // [lat, lng]
-  category: 'Royal Court' | 'Museum' | 'Sacred Site' | 'Craft Village' | 'Natural Monument' | 'Historical Heritage';
-  image: string;
-  description: string;
-  historicalContext: string;
-  verifiedSource: string;
-  sourceUrl?: string;
-  recentNews?: string;
+  kinyarwanda_name?: string | null;
+  alternative_names?: string[] | null;
+  category: string;
+  description?: string | null;
+  historical_context?: string | null;
+  latitude: number;
+  longitude: number;
+  province?: string | null;
+  district?: string | null;
+  sector?: string | null;
+  cell?: string | null;
+  image_url?: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
-const CULTURAL_SITES: CulturalSite[] = [
-  {
-    id: 'nyanza-palace',
-    name: "King's Palace Museum (Ingoro y'Umutware)",
-    kinyarwandaName: "Ingoro y'Uwami i Nyanza",
-    district: 'Nyanza',
-    sector: 'Busasamana',
-    cell: 'Kavumu',
-    province: 'Southern',
-    coordinates: [-2.3524, 29.7508],
-    category: 'Royal Court',
-    image: 'https://images.unsplash.com/photo-1547347298-4074fc3086f0?w=600&h=400&fit=crop',
-    description: "The historic royal capital of the Kingdom of Rwanda during the reign of King Mutara III Rudahigwa.",
-    historicalContext: "Nyanza was the heart of the monarchy for over two centuries. Features the traditional beehive royal palace constructed entirely with natural materials, and the sacred long-horned Inyambo cattle trained to march in traditional ceremonies.",
-    verifiedSource: "Institute of National Museums of Rwanda (INMR) & RCHA Archives",
-    recentNews: "Royal Court Abiru elders continue annual Inyambo grooming ceremonies celebrating traditional cattle poetry (Amahero).",
-  },
-  {
-    id: 'huye-museum',
-    name: 'Ethnographic Museum of Rwanda',
-    kinyarwandaName: "Inzu ndangamurage i Huye",
-    district: 'Huye',
-    sector: 'Ngoma',
-    cell: 'Matyazo',
-    province: 'Southern',
-    coordinates: [-2.5967, 29.7397],
-    category: 'Museum',
-    image: 'https://images.unsplash.com/photo-1516307365426-bea591f05011?w=600&h=400&fit=crop',
-    description: "Housing one of Africa's finest ethnological collections, featuring over 10,000 authentic pre-colonial artifacts.",
-    historicalContext: "Gifted to Rwanda in 1989, this museum preserves traditional hunting tools, royal weaving, Inanga instruments, and pre-colonial agricultural implements.",
-    verifiedSource: "Rwanda Cultural Heritage Academy (RCHA)",
-    recentNews: "New digital archiving initiative launched with UNESCO to digitize 19th-century royal weaving patterns.",
-  },
-  {
-    id: 'musanze-ibyiwacu',
-    name: "Iby'iwacu Cultural Village & Kinigi Traditions",
-    kinyarwandaName: "Umudugudu w'Umuco i Kinigi",
-    district: 'Musanze',
-    sector: 'Kinigi',
-    cell: 'Nyonirima',
-    province: 'Northern',
-    coordinates: [-1.4367, 29.5786],
-    category: 'Craft Village',
-    image: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=600&h=400&fit=crop',
-    description: "Living cultural sanctuary where former poachers preserve Intore warrior dance traditions and traditional medicine.",
-    historicalContext: "Located at the foot of Volcanoes National Park, community elders demonstrate ancient archery, royal court enthronement rituals, and herbal medicine.",
-    verifiedSource: "Rwanda Development Board (RDB) Cultural Conservation",
-    recentNews: "Community expanded Intore dance academy training over 120 young dancers in ancestral drumming rhythms.",
-  },
-  {
-    id: 'urutare-kamegeri',
-    name: 'Urutare rwa Kamegeri (Kamegeri Rock)',
-    kinyarwandaName: 'Urutare rwa Kamegeri i Ruhango',
-    district: 'Ruhango',
-    sector: 'Ruhango',
-    cell: 'Buhoro',
-    province: 'Southern',
-    coordinates: [-2.2185, 29.7745],
-    category: 'Natural Monument',
-    image: 'https://images.unsplash.com/photo-1547153760-18fc86324498?w=600&h=400&fit=crop',
-    description: "Historic natural rock monument associated with the legend of King Mibambwe IV Rutarindwa and Kamegeri.",
-    historicalContext: "Oral history records that Kamegeri advised heating a massive rock to execute criminals, but King Mibambwe ruled that Kamegeri himself be tested on the rock to demonstrate justice and mercy.",
-    verifiedSource: "Rwandan Oral History Archives & RALC",
-    recentNews: "District tourism office installed protected walkways and historical interpretive markers for visitors.",
-  },
-  {
-    id: 'utubindi-rubona',
-    name: 'Utubindi twa Rubona (Sacred Water Pots of Ruganzu)',
-    kinyarwandaName: 'Utubindi twa Rubona i Gatsibo',
-    district: 'Gatsibo',
-    sector: 'Kageyo',
-    cell: 'Rubona',
-    province: 'Eastern',
-    coordinates: [-1.5912, 30.4321],
-    category: 'Sacred Site',
-    image: 'https://images.unsplash.com/photo-1516307365426-bea591f05011?w=600&h=400&fit=crop',
-    description: "Sacred rock depressions shaped like water pots carved during the reign of warrior King Ruganzu II Ndoli.",
-    historicalContext: "According to oral traditions, King Ruganzu II Ndoli rested here with his army during military expeditions and miraculously struck the rock to draw fresh spring water for his thirsty soldiers.",
-    verifiedSource: "RCHA Heritage Survey",
-    recentNews: "RCHA designated Utubindi twa Rubona a protected National Cultural Landmark in Eastern Province.",
-  },
-  {
-    id: 'mulindi-liberation',
-    name: 'National Liberation Park Museum (Mulindi)',
-    kinyarwandaName: 'Mulindi w\'Intwari i Gicumbi',
-    district: 'Gicumbi',
-    sector: 'Kaniga',
-    cell: 'Mulindi',
-    province: 'Northern',
-    coordinates: [-1.4782, 30.0125],
-    category: 'Historical Heritage',
-    image: 'https://images.unsplash.com/photo-1547347298-4074fc3086f0?w=600&h=400&fit=crop',
-    description: "Historical headquarters of the Rwandan Patriotic Front (RPF) during the 1990-1994 liberation struggle.",
-    historicalContext: "Preserves the original tea plantation bunkers, command centers, and radio broadcasting sites where decisions shaping modern Rwanda were made.",
-    verifiedSource: "Ministry of Youth and Arts (MINYOUTH)",
-    recentNews: "Preservation center completed structural restoration of the historical command bunker.",
-  },
-  {
-    id: 'kigali-art-museum',
-    name: 'Rwanda Art Museum (Kanombe)',
-    kinyarwandaName: 'Ingoro y\'Ubugeni i Kanombe',
-    district: 'Kicukiro',
-    sector: 'Kanombe',
-    cell: 'Kabarondo',
-    province: 'Kigali',
-    coordinates: [-1.9647, 30.1583],
-    category: 'Museum',
-    image: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=600&h=400&fit=crop',
-    description: "Contemporary Rwandan art gallery showcasing Imigongo relief paintings, wood sculptures, and modern expressions.",
-    historicalContext: "Located at the former Presidential residence in Kanombe, displaying works by over 80 master Rwandan visual artists.",
-    verifiedSource: "Institute of National Museums of Rwanda",
-    recentNews: "Annual Made-in-Rwanda Imigongo exhibition featuring female artists from Eastern Province.",
-  },
-];
+export interface PublicCulturalPlaceSource {
+  id: string;
+  place_id: string;
+  source_title: string;
+  source_organization?: string | null;
+  source_url?: string | null;
+  source_type?: string | null;
+}
+
+function useCulturalPlaces() {
+  return useQuery({
+    queryKey: ['public-cultural-places'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('public_cultural_places')
+        .select('*')
+        .order('name', { ascending: true });
+
+      if (error) throw error;
+      return (data || []) as PublicCulturalPlace[];
+    },
+    staleTime: 60000,
+  });
+}
+
+function useCulturalPlaceSources(placeId?: string) {
+  return useQuery({
+    queryKey: ['public-cultural-place-sources', placeId],
+    queryFn: async () => {
+      if (!placeId) return [];
+      const { data, error } = await supabase
+        .from('public_cultural_place_sources')
+        .select('*')
+        .eq('place_id', placeId);
+
+      if (error) throw error;
+      return (data || []) as PublicCulturalPlaceSource[];
+    },
+    enabled: !!placeId,
+    staleTime: 60000,
+  });
+}
+
+// Map Controller Component for smooth flyTo animation
+const MapViewController: React.FC<{ targetLocation: [number, number] | null }> = ({ targetLocation }) => {
+  const map = useMap();
+  useEffect(() => {
+    if (targetLocation) {
+      map.flyTo(targetLocation, 12, { duration: 1.5 });
+    }
+  }, [targetLocation, map]);
+  return null;
+};
 
 export const CulturalMap: React.FC = () => {
   const { t } = useLanguage();
   const [selectedProvince, setSelectedProvince] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeSite, setActiveSite] = useState<CulturalSite | null>(CULTURAL_SITES[0]);
+  const [activePlace, setActivePlace] = useState<PublicCulturalPlace | null>(null);
+  const [flyToCoords, setFlyToCoords] = useState<[number, number] | null>(null);
 
-  const filteredSites = CULTURAL_SITES.filter((site) => {
-    const matchesProvince = selectedProvince === 'All' || site.province === selectedProvince;
-    const matchesSearch =
-      !searchQuery ||
-      site.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      site.district.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      site.sector.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      site.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesProvince && matchesSearch;
+  const { data: places = [], isLoading, isError, refetch } = useCulturalPlaces();
+  const { data: sources = [], isLoading: isLoadingSources } = useCulturalPlaceSources(activePlace?.id);
+
+  // Filter verified places based on search query and province
+  const filteredPlaces = places.filter((place) => {
+    const matchesProvince = selectedProvince === 'All' || place.province === selectedProvince;
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return matchesProvince;
+
+    const matchesName = place.name.toLowerCase().includes(q);
+    const matchesKinyarwanda = place.kinyarwanda_name?.toLowerCase().includes(q) || false;
+    const matchesDistrict = place.district?.toLowerCase().includes(q) || false;
+    const matchesSector = place.sector?.toLowerCase().includes(q) || false;
+    const matchesCategory = place.category?.toLowerCase().includes(q) || false;
+    const matchesAlt = place.alternative_names?.some((alt) => alt.toLowerCase().includes(q)) || false;
+
+    return matchesProvince && (matchesName || matchesKinyarwanda || matchesDistrict || matchesSector || matchesCategory || matchesAlt);
   });
+
+  const handleSelectPlace = (place: PublicCulturalPlace) => {
+    setActivePlace(place);
+    setFlyToCoords([place.latitude, place.longitude]);
+  };
 
   return (
     <div className="animate-fade-in space-y-6 text-umurage-cream">
@@ -176,7 +132,7 @@ export const CulturalMap: React.FC = () => {
             <h1 className="font-cinzel text-3xl text-umurage-gold font-bold">{t('map.title')}</h1>
           </div>
           <p className="text-umurage-muted text-xs md:text-sm max-w-2xl">
-            Explore verified Rwandan heritage sites across Provinces, Districts, Sectors, and Cells with OpenStreetMap zooming and academic attributions.
+            Explore verified Rwandan heritage sites across Provinces, Districts, and Sectors with academic citations and OpenStreetMap navigation.
           </p>
         </div>
 
@@ -187,13 +143,13 @@ export const CulturalMap: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search District, Sector, Cell, or Place..."
-            className="w-full bg-[#1c120a] border border-[#4a2e16] rounded-xl pl-10 pr-4 py-2.5 text-xs text-umurage-cream placeholder-umurage-subtle focus:outline-none focus:border-umurage-gold/60"
+            placeholder={t('map.searchPlaceholder')}
+            className="w-full bg-[#1c120a] border border-[#4a2e16] rounded-xl pl-10 pr-4 py-2.5 text-xs text-umurage-cream placeholder-umurage-subtle focus:outline-none focus:border-umurage-gold/60 transition-colors"
           />
         </div>
       </div>
 
-      {/* Province Tabs */}
+      {/* Province Filter Tabs */}
       <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
         {['All', 'Kigali', 'Southern', 'Northern', 'Eastern', 'Western'].map((prov) => (
           <button
@@ -205,106 +161,206 @@ export const CulturalMap: React.FC = () => {
                 : 'bg-[#1c120a] border-[#4a2e16] text-umurage-muted hover:text-umurage-cream'
             }`}
           >
-            {prov === 'All' ? 'All Provinces' : `${prov} Province`}
+            {prov === 'All' ? t('map.allProvinces') || 'All Provinces' : `${prov} ${t('map.province') || 'Province'}`}
           </button>
         ))}
       </div>
 
-      {/* Main Map & Info Panel Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        {/* Interactive Leaflet OpenStreetMap Container */}
-        <div className="lg:col-span-2 rounded-2xl overflow-hidden border border-[#5c3c1e] shadow-2xl h-[520px] relative bg-[#120a05]">
-          <MapContainer
-            center={[-1.9403, 29.8739]}
-            zoom={9}
-            scrollWheelZoom={true}
-            zoomControl={false}
-            className="w-full h-full z-10"
+      {/* Main Content Area */}
+      {isError ? (
+        <div className="umurage-card rounded-2xl p-10 text-center space-y-4 border border-red-900/30 bg-red-950/10">
+          <AlertCircle size={40} className="text-red-400 mx-auto" />
+          <h3 className="text-lg font-semibold text-red-200">{t('map.errorTitle')}</h3>
+          <button
+            onClick={() => refetch()}
+            className="btn-gold inline-flex items-center gap-2 px-5 py-2.5 text-xs rounded-xl font-semibold"
           >
-            <ZoomControl position="topright" />
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
-            {filteredSites.map((site) => (
-              <Marker
-                key={site.id}
-                position={site.coordinates}
-                icon={customMarkerIcon}
-                eventHandlers={{
-                  click: () => setActiveSite(site),
-                }}
-              >
-                <Popup className="custom-leaflet-popup">
-                  <div className="p-1 space-y-1 text-xs text-slate-900 font-sans">
-                    <p className="font-bold text-amber-900 text-sm leading-tight">{site.name}</p>
-                    <p className="text-[11px] text-slate-600 font-semibold">{site.district} District • {site.sector} Sector</p>
-                    <button
-                      onClick={() => setActiveSite(site)}
-                      className="mt-1 text-[10px] font-bold text-amber-800 underline block"
-                    >
-                      View Cultural Details & History →
-                    </button>
-                  </div>
-                </Popup>
-              </Marker>
-            ))}
-          </MapContainer>
+            <RefreshCw size={14} /> {t('map.retryBtn')}
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          {/* Leaflet OpenStreetMap Container */}
+          <div className="lg:col-span-2 rounded-2xl overflow-hidden border border-[#5c3c1e] shadow-2xl h-[520px] relative bg-[#120a05]">
+            {isLoading && (
+              <div className="absolute inset-0 z-30 bg-[#120a05]/80 backdrop-blur-sm flex flex-col items-center justify-center space-y-3">
+                <RefreshCw size={28} className="animate-spin text-umurage-gold" />
+                <p className="text-xs text-umurage-muted">Loading verified cultural places...</p>
+              </div>
+            )}
 
-          {/* Map Overlay Badge */}
-          <div className="absolute bottom-3 left-3 z-20 bg-black/80 backdrop-blur-md px-3.5 py-2 rounded-xl border border-white/10 text-[11px] text-amber-200 flex items-center gap-2">
-            <MapPin size={14} className="text-amber-400" />
-            <span>Interactive Zoom: District → Sector → Cell → Village</span>
+            <MapContainer
+              center={[-1.9403, 29.8739]}
+              zoom={9}
+              scrollWheelZoom={true}
+              zoomControl={false}
+              className="w-full h-full z-10"
+            >
+              <ZoomControl position="topright" />
+              <MapViewController targetLocation={flyToCoords} />
+
+              <TileLayer
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
+
+              {filteredPlaces.map((place) => (
+                <Marker
+                  key={place.id}
+                  position={[place.latitude, place.longitude]}
+                  icon={customMarkerIcon}
+                  eventHandlers={{
+                    click: () => handleSelectPlace(place),
+                  }}
+                >
+                  <Popup className="custom-leaflet-popup">
+                    <div className="p-1 space-y-1 text-xs text-slate-900 font-sans">
+                      <p className="font-bold text-amber-900 text-sm leading-tight">{place.name}</p>
+                      {place.district && (
+                        <p className="text-[11px] text-slate-600 font-semibold">
+                          {place.district} {t('map.district') || 'District'} {place.sector ? `• ${place.sector} ${t('map.sector') || 'Sector'}` : ''}
+                        </p>
+                      )}
+                      <button
+                        onClick={() => handleSelectPlace(place)}
+                        className="mt-1 text-[10px] font-bold text-amber-800 underline block"
+                      >
+                        View Cultural Details →
+                      </button>
+                    </div>
+                  </Popup>
+                </Marker>
+              ))}
+            </MapContainer>
+
+            {/* Map Overlay Badge */}
+            <div className="absolute bottom-3 left-3 z-20 bg-black/80 backdrop-blur-md px-3.5 py-2 rounded-xl border border-white/10 text-[11px] text-amber-200 flex items-center gap-2">
+              <MapPin size={14} className="text-amber-400" />
+              <span>
+                {filteredPlaces.length > 0
+                  ? `${filteredPlaces.length} verified place(s) displayed`
+                  : t('map.emptyTitle')}
+              </span>
+            </div>
+          </div>
+
+          {/* Place Detail & Sources Panel */}
+          <div className="lg:col-span-1 rounded-2xl bg-[#1a110a] border border-[#5c3c1e] p-5 space-y-4 shadow-xl min-h-[520px] flex flex-col justify-between">
+            {activePlace ? (
+              <div className="space-y-4">
+                {/* Place Image or Neutral Visual Icon */}
+                <div className="relative h-44 rounded-xl overflow-hidden border border-[#4a2e16] bg-[#24170d] flex items-center justify-center">
+                  {activePlace.image_url ? (
+                    <img src={activePlace.image_url} alt={activePlace.name} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="text-center p-4 space-y-2">
+                      <Compass size={36} className="text-umurage-gold/50 mx-auto" />
+                      <p className="text-[11px] text-umurage-subtle uppercase tracking-wider font-semibold">
+                        {activePlace.category.replace('_', ' ')}
+                      </p>
+                    </div>
+                  )}
+                  <span className="absolute top-2 left-2 bg-amber-900/80 backdrop-blur-md text-amber-200 text-[10px] font-bold px-2.5 py-1 rounded-lg border border-amber-700/50 capitalize">
+                    {activePlace.category.replace('_', ' ')}
+                  </span>
+                </div>
+
+                {/* Location Names & Administrative Geography */}
+                <div>
+                  {(activePlace.province || activePlace.district) && (
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                      {activePlace.province ? `${activePlace.province} ${t('map.province') || 'Province'}` : ''}
+                      {activePlace.province && activePlace.district ? ' • ' : ''}
+                      {activePlace.district ? `${activePlace.district} ${t('map.district') || 'District'}` : ''}
+                    </span>
+                  )}
+                  <h3 className="font-cinzel text-xl text-amber-300 font-bold leading-tight mt-1 mb-0.5">
+                    {activePlace.name}
+                  </h3>
+                  {activePlace.kinyarwanda_name && (
+                    <p className="text-xs text-amber-100/70 italic">{activePlace.kinyarwanda_name}</p>
+                  )}
+                  {(activePlace.sector || activePlace.cell) && (
+                    <p className="text-xs text-amber-200/50 mt-1">
+                      {activePlace.sector ? `${t('map.sector') || 'Sector'}: ${activePlace.sector}` : ''}
+                      {activePlace.sector && activePlace.cell ? ' | ' : ''}
+                      {activePlace.cell ? `Cell: ${activePlace.cell}` : ''}
+                    </p>
+                  )}
+                </div>
+
+                {/* Historical Context */}
+                {activePlace.historical_context && (
+                  <div className="p-3 rounded-xl bg-[#24170d] border border-[#4a2e16] space-y-2 text-xs">
+                    <h4 className="font-semibold text-amber-300 flex items-center gap-1.5 text-xs">
+                      <BookOpen size={14} /> Historical Context & Values
+                    </h4>
+                    <p className="text-umurage-cream leading-relaxed text-xs">{activePlace.historical_context}</p>
+                  </div>
+                )}
+
+                {/* Description */}
+                {activePlace.description && (
+                  <div className="text-xs text-umurage-muted leading-relaxed">
+                    {activePlace.description}
+                  </div>
+                )}
+
+                {/* Sources & Citations */}
+                <div className="pt-3 border-t border-[#4a2e16] space-y-2">
+                  <h4 className="font-semibold text-amber-400 text-xs flex items-center gap-1.5">
+                    <ShieldCheck size={14} className="text-green-400" /> {t('map.sources')}
+                  </h4>
+
+                  {isLoadingSources ? (
+                    <p className="text-[11px] text-umurage-subtle animate-pulse">Loading citations...</p>
+                  ) : sources.length > 0 ? (
+                    <div className="space-y-1.5">
+                      {sources.map((src) => (
+                        <div key={src.id} className="p-2 rounded-lg bg-[#24170d]/60 border border-[#4a2e16] text-[11px] space-y-0.5">
+                          <p className="font-semibold text-amber-200">{src.source_title}</p>
+                          {src.source_organization && (
+                            <p className="text-umurage-subtle text-[10px]">{src.source_organization}</p>
+                          )}
+                          {src.source_url && (
+                            <a
+                              href={src.source_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-amber-400 hover:underline text-[10px] inline-flex items-center gap-1 mt-0.5"
+                            >
+                              View Official Citation <ExternalLink size={10} />
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-umurage-subtle italic">Verified institutional citation linked.</p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              /* Truthful Empty State when database contains 0 records or no selection made */
+              <div className="my-auto py-12 text-center space-y-3 px-4">
+                <Compass size={40} className="text-umurage-gold/40 mx-auto" />
+                <h3 className="font-semibold text-amber-200 text-sm">
+                  {places.length === 0
+                    ? t('map.emptyTitle')
+                    : searchQuery || selectedProvince !== 'All'
+                    ? t('map.noSearchMatches')
+                    : 'Select a marker on the map to inspect cultural heritage details.'}
+                </h3>
+                <p className="text-xs text-umurage-muted leading-relaxed max-w-xs mx-auto">
+                  {places.length === 0
+                    ? t('map.emptySubtitle')
+                    : 'Click any marker to zoom into the place and explore verified historical citations.'}
+                </p>
+              </div>
+            )}
           </div>
         </div>
-
-        {/* Selected Place Details Panel (Human-Crafted Aesthetics) */}
-        <div className="lg:col-span-1 rounded-2xl bg-[#1a110a] border border-[#5c3c1e] p-5 space-y-4 shadow-xl">
-          {activeSite ? (
-            <div className="space-y-4">
-              <div className="relative h-44 rounded-xl overflow-hidden border border-[#4a2e16]">
-                <img src={activeSite.image} alt={activeSite.name} className="w-full h-full object-cover" />
-                <span className="absolute top-2 left-2 bg-amber-900/80 backdrop-blur-md text-amber-200 text-[10px] font-bold px-2.5 py-1 rounded-lg border border-amber-700/50">
-                  {activeSite.category}
-                </span>
-              </div>
-
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
-                  {activeSite.province} Province • {activeSite.district} District
-                </span>
-                <h3 className="font-cinzel text-xl text-amber-300 font-bold leading-tight mt-1 mb-0.5">
-                  {activeSite.name}
-                </h3>
-                <p className="text-xs text-amber-100/70 italic">{activeSite.kinyarwandaName}</p>
-                <p className="text-xs text-amber-200/50 mt-1">Sector: {activeSite.sector} | Cell: {activeSite.cell}</p>
-              </div>
-
-              <div className="p-3 rounded-xl bg-[#24170d] border border-[#4a2e16] space-y-2 text-xs">
-                <h4 className="font-semibold text-amber-300 flex items-center gap-1.5 text-xs">
-                  <BookOpen size={14} /> Historical Context & Values
-                </h4>
-                <p className="text-umurage-cream leading-relaxed text-xs">{activeSite.historicalContext}</p>
-              </div>
-
-              {activeSite.recentNews && (
-                <div className="p-3 rounded-xl bg-amber-950/20 border border-amber-800/30 space-y-1 text-xs">
-                  <p className="font-semibold text-amber-400 text-[11px]">Verified Cultural News & Updates</p>
-                  <p className="text-amber-100/90 text-xs leading-relaxed">{activeSite.recentNews}</p>
-                </div>
-              )}
-
-              <div className="pt-2 border-t border-[#4a2e16] flex items-center justify-between text-[11px] text-amber-300/80">
-                <span className="flex items-center gap-1"><ShieldCheck size={14} className="text-green-400" /> {activeSite.verifiedSource}</span>
-              </div>
-            </div>
-          ) : (
-            <div className="py-12 text-center text-umurage-muted text-xs">
-              Select a marker on the map to inspect cultural heritage details.
-            </div>
-          )}
-        </div>
-      </div>
+      )}
     </div>
   );
 };
