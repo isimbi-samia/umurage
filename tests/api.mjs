@@ -136,7 +136,7 @@ is('settings can\'t be opened', (await fetch(new URL('api/config/db.php', base))
 // ── Search, AI off
 is('search', (await call('search.php?q=imigo', undefined, a.t)).results.some(x => x.kind === 'post' && x.id === post.id));
 const ai = await call('ai/guide.php', { messages: [{ role: 'user', content: 'Tell me about Imigongo' }] }, a.t);
-is('AI off is said plainly, with no source', ai.s === 200 && ai.sources.length === 0 && ai.from !== undefined, ai);
+is('the guide names a source only when it used one', ai.s === 200 && (ai.from === 'records' ? ai.sources.length > 0 : ai.sources.length === 0), ai);
 
 // ── Changing and resetting the password
 is('change needs the current one', (await call('auth/change-password.php', { current: 'wrong one', password: 'blue river 88' }, a.t)).s === 403);

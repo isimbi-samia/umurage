@@ -16,7 +16,7 @@ if ($p = usernameProblem($username)) fail($p, 400, 'username');
 $phoneKey = $phone === '' ? null : phoneKey($phone);
 if ($phone !== '' && !$phoneKey) fail('That phone number doesn\'t look right.', 400, 'phone_number');
 if ($p = passwordProblem($password, [$username, $email, $name])) fail($p, 400, 'password');
-throttleCheck('register', 10, 60); throttleHit('register');
+throttleCheck('register', 40, 60); throttleHit('register');
 
 if (q('SELECT 1 FROM profiles WHERE username = ?', [$username])->fetchColumn()) fail('That username is already taken.', 409, 'username');
 if (q('SELECT 1 FROM users WHERE email = ? OR (phone_login IS NOT NULL AND phone_login = ?)', [$email, $phoneKey])->fetchColumn())
