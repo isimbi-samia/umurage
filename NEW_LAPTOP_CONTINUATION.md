@@ -1,3 +1,5 @@
+> **Out of date:** this describes the first version, on Supabase. For the PHP and MySQL version follow [docs/SETUP.md](docs/SETUP.md).
+
 # Umurage Hub — New Laptop Continuation Guide
 
 This document provides all necessary details to seamlessly resume development of **Umurage Hub** on a new computer.

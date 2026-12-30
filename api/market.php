@@ -54,7 +54,7 @@ if (($b['do'] ?? '') === 'status') {
         if (!$o || (!$seller && !$buyer)) fail('That order isn\'t yours.', 404, 'not_found');
         $next = ['pending' => ['confirmed', 'cancelled'], 'confirmed' => ['on_the_way', 'cancelled'], 'on_the_way' => ['delivered'], 'delivered' => [], 'cancelled' => []][$o['status']];
         if (!in_array($new, $next, true) || (!$seller && !($new === 'cancelled' && $o['status'] === 'pending'))) fail('That order can\'t be changed that way now.', 409, 'status');
-        q('UPDATE marketplace_orders SET status = ?, payment_status = IF(? = \'delivered\', \'paid\', payment_status) WHERE id = ?', [$new, $new, $o['id']]);
+        q('UPDATE marketplace_orders SET status = ?, payment_status = ? WHERE id = ?', [$new, $new === 'delivered' ? 'paid' : $o['payment_status'], $o['id']]);
         if ($new === 'cancelled') foreach ($items as $i) q('UPDATE marketplace_products SET stock_count = stock_count + ? WHERE id = ?', [$i['quantity'], $i['product_id']]);
         $say = ['confirmed' => 'is confirmed', 'on_the_way' => 'is on the way', 'delivered' => 'was delivered', 'cancelled' => 'was cancelled'][$new];
         notify($seller ? $o['buyer_id'] : $items[0]['seller_id'], 'order', "The order for {$items[0]['title']} $say", ['actor_id' => $id, 'reference_id' => $o['id']]);

@@ -107,13 +107,15 @@ export function useAddComment(me: PostAuthor | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ postId, content }: { postId: string; content: string }) => { const { data, error } = await db.from<Comment>('comments').insert({ post_id: postId, content }).select().single(); if (error) throw new Error(error.message); return data; },
-    onMutate: ({ postId, content }) => {
+    onMutate: async ({ postId, content }) => {
+      await qc.cancelQueries({ queryKey: ['comments', postId] });   // an answer still on its way would wipe out the new comment
       const id = `new-${Date.now()}`;
       if (me) qc.setQueryData<Comment[]>(['comments', postId], l => [...(l ?? []), { id, post_id: postId, user_id: me.id, content, created_at: new Date().toISOString(), author: me, sending: true }]);
       patchPost(qc, postId, p => ({ ...p, comments_count: p.comments_count + 1 }));
       return { id };
     },
     onSuccess: (d, { postId }, c) => { qc.setQueryData<Comment[]>(['comments', postId], l => l?.map(x => (x.id === c?.id ? { ...d, author: me! } : x))); },
+    onSettled: (_d, _e, { postId }) => { qc.invalidateQueries({ queryKey: ['comments', postId] }); },
     onError: (e: Error, { postId }, c) => { qc.setQueryData<Comment[]>(['comments', postId], l => l?.filter(x => x.id !== c?.id)); patchPost(qc, postId, p => ({ ...p, comments_count: Math.max(0, p.comments_count - 1) })); toast.error(e.message); },
   });
 }

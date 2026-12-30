@@ -9,7 +9,7 @@
 @layer base {
   :root {
     --bg: 250 245 236; --surface: 245 237 223; --card: 255 253 248; --raised: 241 230 210; --line: 226 210 183;
-    --ink: 43 29 16; --muted-ink: 101 80 55; --subtle: 125 101 71;
+    --ink: 43 29 16; --muted-ink: 101 80 55; --subtle: 121 97 67;
     --gold: 138 91 12; --strong: 205 152 26; --on-gold: 26 15 4;
     --red: 200 60 50; --red-ink: 170 42 34; --green: 48 140 84; --green-ink: 26 108 62; --blue: 60 116 180; --blue-ink: 36 88 148;
     --purple: 124 88 176; --purple-ink: 98 62 150; --amberish: 196 128 20; --amberish-ink: 140 86 8;

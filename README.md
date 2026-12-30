@@ -222,108 +222,30 @@ Authentication-related functionality includes:
 
 # 🏗️ Technology Stack
 
-Umurage Hub is built using modern web technologies.
+- **Pages:** React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, Leaflet with OpenStreetMap
+- **Server:** PHP 8 (`api/`)
+- **Database:** MySQL or MariaDB, managed in phpMyAdmin (`database/umurage.sql`)
+- **Files:** the `uploads/` folder
+- **AI guide (optional):** Google Gemini, answering from checked records first
 
-### Frontend
+# 🚀 Run it
 
-- React
-- TypeScript
-- Vite
-- React Router
-- Tailwind CSS
-- Lucide React
+Follow [docs/SETUP.md](docs/SETUP.md). For putting it online and moving the data from Supabase, see [docs/GOING-LIVE.md](docs/GOING-LIVE.md).
 
-### Backend / Database
+# 📁 Where things are
 
-- Supabase
-- PostgreSQL
-- Supabase Authentication
-- Supabase Storage
-- Supabase Row Level Security (RLS)
-- Supabase Realtime
-
-### Data & Application State
-
-- TanStack React Query
-
-### Notifications
-
-- Sonner
-
-### Deployment
-
-- Vercel
+```
+index.php, .htaccess     open the app and keep page links working after a refresh
+api/                     the server; what each person may see or change is in api/config/tables.php
+database/                the tables, and optional starter content
+uploads/                 pictures, sound and other files people share
+src/pages, components    the pages and their parts
+src/lib, hooks           talking to the server, and the shared logic
+dist/                    the built pages (made by npm run build)
+supabase/                the first version's database, kept for reference only
+tests/                   checks for the server
+```
 
 ---
 
-# 📁 Project Structure
-
-The project follows a component-based React architecture.
-
-```text
-umurage/
-│
-├── public/
-│
-├── scripts/
-│
-├── src/
-│   │
-│   ├── assets/
-│   │
-│   ├── components/
-│   │   ├── features/
-│   │   │   ├── AuthModal.tsx
-│   │   │   ├── ContentCard.tsx
-│   │   │   ├── InstallPrompt.tsx
-│   │   │   ├── RightSidebar.tsx
-│   │   │   └── StoriesBar.tsx
-│   │   │
-│   │   ├── layout/
-│   │   │   ├── Sidebar.tsx
-│   │   │   └── TopBar.tsx
-│   │   │
-│   │   ├── ui/
-│   │   └── RealtimeInitializer.tsx
-│   │
-│   ├── contexts/
-│   │   ├── AuthContext.tsx
-│   │   └── LanguageContext.tsx
-│   │
-│   ├── data/
-│   │
-│   ├── hooks/
-│   │   ├── useFollow.ts
-│   │   ├── useMessages.ts
-│   │   ├── useToast.ts
-│   │   └── ...
-│   │
-│   ├── lib/
-│   │   └── supabase.ts
-│   │
-│   ├── pages/
-│   │   ├── Home.tsx
-│   │   ├── Library.tsx
-│   │   ├── StoriesPage.tsx
-│   │   ├── OralHistory.tsx
-│   │   ├── CulturalMap.tsx
-│   │   ├── Discussions.tsx
-│   │   ├── CulturalEvents.tsx
-│   │   ├── Marketplace.tsx
-│   │   ├── Courses.tsx
-│   │   ├── MyHeritage.tsx
-│   │   ├── AIGuide.tsx
-│   │   ├── Messages.tsx
-│   │   ├── Notifications.tsx
-│   │   ├── Profile.tsx
-│   │   ├── Upload.tsx
-│   │   └── ...
-│   │
-│   ├── App.tsx
-│   └── main.tsx
-│
-├── .env
-├── package.json
-├── tailwind.config.js
-├── vite.config.ts
-└── README.md
+**Umurage Hub: Preserve. Connect. Celebrate.** 🇷🇼
