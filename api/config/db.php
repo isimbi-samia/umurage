@@ -3,7 +3,7 @@
  * Umurage Hub: settings and the database connection (same way as StockMS).
  *
  * Passwords and keys are not in this file. They live in the .env file in the main
- * umurage folder (next to index.php): copy .env.example to .env and fill it in.
+ * umurage folder (next to index.html): copy .env.example to .env and fill it in.
  *
  * Where a setting comes from, first match wins:
  *   1. the server's own environment   2. .env   3. the default below (a fresh XAMPP)

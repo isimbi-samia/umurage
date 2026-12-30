@@ -6,7 +6,9 @@ You need XAMPP with PHP 8 or newer. Nothing else has to be installed, and nothin
 
 1. Unzip the `umurage` folder into `C:\xampp\htdocs\`, so that you have `C:\xampp\htdocs\umurage\index.html`. If an older `umurage` folder is there, rename that one first.
 2. Open the XAMPP Control Panel and start **Apache** and **MySQL**.
-3. Open `http://localhost/phpmyadmin`, choose **Import**, pick `umurage\database\umurage.sql` and press **Import**. It creates the database `umurage` with its tables.
+3. Open `http://localhost/phpmyadmin` and make the database:
+   - Press **New**, type the name `umurage`, choose `utf8mb4_unicode_ci`, and press **Create**.
+   - With `umurage` open, choose **Import**, pick `umurage\database\umurage.sql`, and press **Import** at the bottom. 37 tables appear.
 4. Open `http://localhost/umurage/` and create your account. Always open the site at that address: double-clicking a file shows the page without its server.
 5. Make yourself an administrator: in phpMyAdmin open `umurage` > `profiles`, edit your row, set `is_admin` to `1` and save. Reload the site: **Review** appears in the menu.
 
