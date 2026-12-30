@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0a06">
+  <title>Messages · Umurage Hub</title>
+  <script src="assets/js/theme.js"></script>
+  <link rel="icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="assets/img/logo-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/pages/messages.css">
+  <script src="assets/js/lang.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/lists.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/glide.js"></script>
+</head>
+<body class="on-messages">
+<a class="skip" href="#main">Skip to the page</a>
+<!-- The menu, the top bar and the phone bar are drawn by assets/js/shell.js -->
+<aside class="sidebar" id="sidebar" aria-label="Main menu"></aside>
+<header class="topbar" id="topbar"></header>
+<nav class="bottom-nav" id="bottomNav" aria-label="Quick menu"></nav>
+<script src="assets/js/shell.js"></script>
+
+<main class="main" id="main" tabindex="-1">
+  <div class="page chat-page">
+    <section class="chats" id="chats">
+      <div class="chats-top">
+        <h1 data-i18n>Messages</h1>
+        <div class="search" id="find"><input class="field" type="text" inputmode="search" enterkeyhint="search" placeholder="Find someone to message" aria-label="Find someone to message"></div>
+      </div>
+      <div class="chats-list" id="chatList"></div>
+    </section>
+    <section class="talk-side" id="chat"></section>
+  </div>
+</main>
+
+<script src="assets/js/pages/messages.js"></script>
+</body>
+</html>

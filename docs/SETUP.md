@@ -1,14 +1,16 @@
 # Run Umurage Hub on XAMPP
 
-You need XAMPP with PHP 8 or newer. Nothing else has to be installed to run the site: the pages are already built in `dist/`.
+You need XAMPP with PHP 8 or newer. Nothing else has to be installed, and nothing has to be built: every page is a plain HTML file.
 
 ## First time
 
-1. Unzip the `umurage` folder into `C:\xampp\htdocs\`, so that you have `C:\xampp\htdocs\umurage\index.php`.
+1. Unzip the `umurage` folder into `C:\xampp\htdocs\`, so that you have `C:\xampp\htdocs\umurage\index.html`. If an older `umurage` folder is there, rename that one first.
 2. Open the XAMPP Control Panel and start **Apache** and **MySQL**.
 3. Open `http://localhost/phpmyadmin`, choose **Import**, pick `umurage\database\umurage.sql` and press **Import**. It creates the database `umurage` with its tables.
-4. Open `http://localhost/umurage/` and create your account.
+4. Open `http://localhost/umurage/` and create your account. Always open the site at that address: double-clicking a file shows the page without its server.
 5. Make yourself an administrator: in phpMyAdmin open `umurage` > `profiles`, edit your row, set `is_admin` to `1` and save. Reload the site: **Review** appears in the menu.
+
+**You already ran the earlier (React) version?** Skip step 3, because it uses the same database. Copy your old `uploads` folder, and `.env` if you made one, into the new `umurage` folder.
 
 Optional: import `database/starter-content.sql` for five map places and four AI guide records from the first version. The places wait on the Review page until you approve them. Check their facts first.
 
@@ -35,14 +37,25 @@ Without email, a reset code is written to `C:\xampp\apache\logs\error.log` (sear
 
 ## Changing the pages
 
-Install Node 20 or newer, then in the `umurage` folder:
+Open a file in any editor, save it, and refresh the browser.
 
-```
-npm install
-npm run dev      (opens on http://localhost:8080 and uses XAMPP for the data)
-npm run build    (makes a new dist folder)
-```
+| To change | Open |
+| --- | --- |
+| What a page says and how it is laid out | its own file, such as `library.html` or `cultural-map.html` |
+| What a page does | the script with the same name in `assets/js/pages/` |
+| Colours, letters, buttons, cards, light and dark | `assets/css/main.css` (the colours are at the top) |
+| The look of one page | the file with its name in `assets/css/pages/` |
+| The menu and the bar at the top | `assets/js/shell.js` |
+| Lists such as subjects, provinces and kinds | `assets/js/lists.js` |
+| Translations | `assets/js/lang.js`: the English words, then Kinyarwanda, French and Swahili |
+| Pictures and icons | `assets/img/` |
+
+**A new page:** copy a small one such as `notifications.html`, give it a new name, change what is between `<main>` and `</main>`, and add it to the list at the top of `assets/js/shell.js`.
+
+**Words in a page** marked `data-i18n` are translated when the same English words are in `lang.js`. When you change the English in a page, change it there too.
+
+**Putting something people typed on a page:** write it with the `html` helper, as the other scripts do: html`<b>${name}</b>`. It keeps what people type from running as code.
 
 ## Checks
 
-`node tests/api.mjs http://localhost/umurage/ C:\xampp\apache\logs\error.log` tests accounts, privacy, counters, messages and more. It adds test people and posts, so run it only on a test database.
+`node tests/api.mjs http://localhost/umurage/ C:\xampp\apache\logs\error.log` tests accounts, privacy, counters, messages and more. It needs Node, and it adds test people and posts, so run it only on a test database.

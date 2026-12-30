@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0a06">
+  <title>Discussions · Umurage Hub</title>
+  <script src="assets/js/theme.js"></script>
+  <link rel="icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="assets/img/logo-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/pages/discussions.css">
+  <script src="assets/js/lang.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/lists.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/glide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<!-- The menu, the top bar and the phone bar are drawn by assets/js/shell.js -->
+<aside class="sidebar" id="sidebar" aria-label="Main menu"></aside>
+<header class="topbar" id="topbar"></header>
+<nav class="bottom-nav" id="bottomNav" aria-label="Quick menu"></nav>
+<script src="assets/js/shell.js"></script>
+
+<main class="main" id="main" tabindex="-1">
+  <div class="page narrow-page">
+    <!-- All discussions -->
+    <div id="listView" hidden>
+      <header class="page-head">
+        <div>
+          <h1><svg class="icon i-24" aria-hidden="true"><use href="assets/img/icons.svg#messages-square"></use></svg> <span data-i18n>Discussions</span></h1>
+          <p>Ask, answer and compare what you know.</p>
+        </div>
+        <div class="row wrap"><button type="button" class="btn" data-act="newTopic"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg> Start a discussion</button></div>
+      </header>
+      <div class="tools">
+        <div class="search" id="find"><input class="field" type="text" inputmode="search" enterkeyhint="search" placeholder="Search discussions" aria-label="Search discussions"></div>
+        <div class="tabs tabs-small" id="subject" aria-label="Subject">
+          <button data-value="All">All</button>
+          <button data-value="Saved">Saved</button>
+          <button data-value="General">General</button>
+          <button data-value="History">History</button>
+          <button data-value="Traditions">Traditions</button>
+          <button data-value="Language">Language</button>
+          <button data-value="Music">Music</button>
+          <button data-value="Dance">Dance</button>
+          <button data-value="Arts">Arts</button>
+          <button data-value="Ceremonies">Ceremonies</button>
+          <button data-value="Education">Education</button>
+          <button data-value="Nature">Nature</button>
+        </div>
+      </div>
+      <div id="topics"></div>
+    </div>
+
+    <!-- One discussion: discussions.html?topic=... -->
+    <div id="topicView" hidden>
+      <a class="btn btn-quiet back" href="discussions.html"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#arrow-left"></use></svg> All discussions</a>
+      <div id="topic"></div>
+      <div id="answers" hidden>
+        <h2 class="sub" id="answersTitle"></h2>
+        <ul id="replies" class="stack-3"></ul>
+        <div id="repliesState"></div>
+        <form class="card reply-form" id="replyForm">
+          <textarea class="field" name="content" rows="3" maxlength="6000" placeholder="Write a reply" aria-label="Write a reply"></textarea>
+          <div class="row end mt-3"><button class="btn"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#send"></use></svg> Reply</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Start a discussion -->
+<div class="modal-back" id="topicWindow" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <div class="grow"><h2 class="modal-title">Start a discussion</h2></div>
+      <button type="button" class="btn-icon" data-act="close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#x"></use></svg></button>
+    </div>
+    <div class="modal-body">
+      <form id="topicForm" class="form">
+        <label class="fld"><span>Your question or subject</span><input class="field" name="title" maxlength="200" required></label>
+        <label class="fld"><span>Say more</span><textarea class="field" name="body" rows="6" maxlength="10000" required></textarea></label>
+        <label class="fld"><span>Subject</span><select class="field" name="category" data-options="topics"></select></label>
+        <div>
+          <button type="button" class="btn btn-line" data-act="showPicker"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#user-plus"></use></svg> Invite people</button>
+          <div class="fld" id="topicPeople" hidden><span id="topicPeopleTitle">Invite people</span><div class="people-pick" id="topicPicker"></div></div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-quiet" data-act="close">Cancel</button><button class="btn" form="topicForm">Post</button></div>
+  </div>
+</div>
+
+<!-- Invite people -->
+<div class="modal-back" id="inviteWindow" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <div class="grow"><h2 class="modal-title">Invite people</h2></div>
+      <button type="button" class="btn-icon" data-act="close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#x"></use></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="people-pick" id="invitePicker"></div>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn" id="inviteButton" data-act="sendInvites" disabled>Invite</button></div>
+  </div>
+</div>
+
+<script src="assets/js/people.js"></script>
+<script src="assets/js/pages/discussions.js"></script>
+</body>
+</html>

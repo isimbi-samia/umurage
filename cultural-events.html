@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0a06">
+  <title>Events · Umurage Hub</title>
+  <script src="assets/js/theme.js"></script>
+  <link rel="icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="assets/img/logo-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/pages/cultural-events.css">
+  <script src="assets/js/lang.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/lists.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/glide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<!-- The menu, the top bar and the phone bar are drawn by assets/js/shell.js -->
+<aside class="sidebar" id="sidebar" aria-label="Main menu"></aside>
+<header class="topbar" id="topbar"></header>
+<nav class="bottom-nav" id="bottomNav" aria-label="Quick menu"></nav>
+<script src="assets/js/shell.js"></script>
+
+<main class="main" id="main" tabindex="-1">
+  <div class="page">
+    <header class="page-head">
+      <div>
+        <h1><svg class="icon i-24" aria-hidden="true"><use href="assets/img/icons.svg#calendar-days"></use></svg> <span data-i18n>Events</span></h1>
+        <p>Festivals, ceremonies, concerts and gatherings.</p>
+      </div>
+      <div class="row wrap"><button type="button" class="btn" data-act="newEvent"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg> Add an event</button></div>
+    </header>
+    <div class="tools-row between mb-5">
+      <div class="tabs" id="show" aria-label="Show">
+        <button data-value="soon"><svg class="icon i-16" aria-hidden="true"><use href="assets/img/icons.svg#list"></use></svg> Coming up</button>
+        <button data-value="month"><svg class="icon i-16" aria-hidden="true"><use href="assets/img/icons.svg#calendar-days"></use></svg> Calendar</button>
+        <button data-value="mine">Mine</button>
+        <button data-value="past">Past</button>
+      </div>
+      <select class="field narrow" id="kind" aria-label="Kind" hidden></select>
+    </div>
+    <div id="list"></div>
+  </div>
+</main>
+
+<!-- Add an event -->
+<div class="modal-back" id="eventWindow" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <div class="grow"><h2 class="modal-title">Add an event</h2></div>
+      <button type="button" class="btn-icon" data-act="close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#x"></use></svg></button>
+    </div>
+    <div class="modal-body">
+      <form id="eventForm" class="form">
+        <label class="fld"><span>Name</span><input class="field" name="title" required maxlength="200" placeholder="Umuganura celebration"></label>
+        <div class="cols event-times">
+          <label class="fld"><span>Day</span><input class="field" name="day" type="date" required></label>
+          <label class="fld"><span>Starts</span><input class="field" name="from" type="time" value="10:00" required></label>
+          <label class="fld"><span>Ends</span><input class="field" name="to" type="time"></label>
+        </div>
+        <div class="cols">
+          <label class="fld"><span>Where</span><input class="field" name="location" maxlength="200" placeholder="Nyanza, King's Palace"></label>
+          <label class="fld"><span>Kind</span><select class="field" name="event_type" data-options="events"></select></label>
+        </div>
+        <label class="fld"><span>About it</span><textarea class="field" name="description" rows="4" maxlength="5000"></textarea></label>
+        <div class="fld"><span>Picture (optional)</span><div class="filepick" id="eventPicture"></div></div>
+      </form>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-quiet" data-act="close">Cancel</button><button class="btn" form="eventForm">Add event</button></div>
+  </div>
+</div>
+
+<script src="assets/js/pages/cultural-events.js"></script>
+</body>
+</html>

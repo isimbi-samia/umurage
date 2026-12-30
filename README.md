@@ -222,7 +222,7 @@ Authentication-related functionality includes:
 
 # 🏗️ Technology Stack
 
-- **Pages:** React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, Leaflet with OpenStreetMap
+- **Pages:** plain HTML, CSS and JavaScript, one file per page, with nothing to install or build. The map uses Leaflet with OpenStreetMap
 - **Server:** PHP 8 (`api/`)
 - **Database:** MySQL or MariaDB, managed in phpMyAdmin (`database/umurage.sql`)
 - **Files:** the `uploads/` folder
@@ -235,15 +235,15 @@ Follow [docs/SETUP.md](docs/SETUP.md). For putting it online and moving the data
 # 📁 Where things are
 
 ```
-index.php, .htaccess     open the app and keep page links working after a refresh
-api/                     the server; what each person may see or change is in api/config/tables.php
-database/                the tables, and optional starter content
-uploads/                 pictures, sound and other files people share
-src/pages, components    the pages and their parts
-src/lib, hooks           talking to the server, and the shared logic
-dist/                    the built pages (made by npm run build)
-supabase/                the first version's database, kept for reference only
-tests/                   checks for the server
+index.html, library.html, ...   the pages, one file each
+assets/css/                     main.css for the whole site, pages/ for what one page needs
+assets/js/                      the shared scripts, and pages/ with one script per page
+assets/img, fonts, vendor       pictures and icons, letters, and the map
+api/                            the server; what each person may see or change is in api/config/tables.php
+database/                       the tables, and optional starter content
+uploads/                        pictures, sound and other files people share
+.htaccess                       web server rules: keeps private files private
+tests/                          checks for the server
 ```
 
 ---

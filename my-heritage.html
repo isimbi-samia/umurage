@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0a06">
+  <title>My Heritage · Umurage Hub</title>
+  <script src="assets/js/theme.js"></script>
+  <link rel="icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="assets/img/logo-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/pages/my-heritage.css">
+  <script src="assets/js/lang.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/lists.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/glide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<!-- The menu, the top bar and the phone bar are drawn by assets/js/shell.js -->
+<aside class="sidebar" id="sidebar" aria-label="Main menu"></aside>
+<header class="topbar" id="topbar"></header>
+<nav class="bottom-nav" id="bottomNav" aria-label="Quick menu"></nav>
+<script src="assets/js/shell.js"></script>
+
+<main class="main" id="main" tabindex="-1">
+  <div class="page">
+    <header class="page-head">
+      <div>
+        <h1><svg class="icon i-24" aria-hidden="true"><use href="assets/img/icons.svg#heart-handshake"></use></svg> <span data-i18n>My Heritage</span></h1>
+        <p><svg class="icon i-14" aria-hidden="true"><use href="assets/img/icons.svg#lock"></use></svg> Your family's memories. Not shown to other members.</p>
+      </div>
+      <div class="row wrap"><button type="button" class="btn" data-act="open" data-window="keepWindow"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg> Add</button></div>
+    </header>
+    <div id="list"></div>
+  </div>
+</main>
+
+<!-- Add to your collection -->
+<div class="modal-back" id="keepWindow" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <div class="grow"><h2 class="modal-title">Add to your collection</h2><p class="modal-text">It isn't shown to anyone else on Umurage Hub.</p></div>
+      <button type="button" class="btn-icon" data-act="close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#x"></use></svg></button>
+    </div>
+    <div class="modal-body">
+      <form id="keepForm" class="form">
+        <div class="tabs even" id="kind" aria-label="Kind">
+          <button data-value="personal_note"><svg class="icon i-16" aria-hidden="true"><use href="assets/img/icons.svg#file-text"></use></svg> Note</button>
+          <button data-value="image"><svg class="icon i-16" aria-hidden="true"><use href="assets/img/icons.svg#image"></use></svg> Photo</button>
+          <button data-value="audio"><svg class="icon i-16" aria-hidden="true"><use href="assets/img/icons.svg#mic"></use></svg> Sound</button>
+          <button data-value="video"><svg class="icon i-16" aria-hidden="true"><use href="assets/img/icons.svg#video"></use></svg> Video</button>
+        </div>
+        <div id="fileSpot"></div>
+        <label class="fld"><span>Title</span><input class="field" name="title" required maxlength="200" placeholder="My grandfather's songs"></label>
+        <label class="fld"><span>Notes</span><textarea class="field" name="description" rows="5" maxlength="5000" placeholder="Who, where, when, and what it means to you"></textarea></label>
+      </form>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-quiet" data-act="close">Cancel</button><button class="btn" form="keepForm">Save</button></div>
+  </div>
+</div>
+
+<script src="assets/js/pages/my-heritage.js"></script>
+</body>
+</html>

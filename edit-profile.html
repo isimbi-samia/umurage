@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0a06">
+  <title>Edit profile · Umurage Hub</title>
+  <script src="assets/js/theme.js"></script>
+  <link rel="icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="assets/img/logo-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/pages/profile.css">
+  <script src="assets/js/lang.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/lists.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/glide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<!-- The menu, the top bar and the phone bar are drawn by assets/js/shell.js -->
+<aside class="sidebar" id="sidebar" aria-label="Main menu"></aside>
+<header class="topbar" id="topbar"></header>
+<nav class="bottom-nav" id="bottomNav" aria-label="Quick menu"></nav>
+<script src="assets/js/shell.js"></script>
+
+<main class="main" id="main" tabindex="-1">
+  <div class="page narrow-page slim">
+    <a class="btn btn-quiet back" href="profile.html"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#arrow-left"></use></svg> Your profile</a>
+    <header class="page-head">
+      <div>
+        <h1><svg class="icon i-24" aria-hidden="true"><use href="assets/img/icons.svg#pencil"></use></svg> <span>Edit profile</span></h1>
+      </div>
+    </header>
+    <form class="card pad form" id="profileForm">
+      <div class="row gap-4">
+        <span id="face"></span>
+        <button type="button" class="btn btn-line" data-act="choosePhoto"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#camera"></use></svg> <span id="photoWord">Add a photo</span></button>
+        <input type="file" id="photo" accept="image/*" hidden>
+      </div>
+      <div class="cols">
+        <label class="fld"><span>Full name</span><input class="field" name="full_name" required maxlength="120"></label>
+        <label class="fld"><span>Username</span><input class="field" name="username" required maxlength="30" autocapitalize="none"></label>
+      </div>
+      <label class="fld"><span>About you</span><textarea class="field" name="bio" rows="4" maxlength="1000" placeholder="Where you're from, what you know, what you love"></textarea></label>
+      <div class="cols">
+        <label class="fld"><span>Where you live</span><input class="field" name="location" maxlength="160" placeholder="Huye, Southern Province"><small>Shown on your profile.</small></label>
+        <label class="fld"><span>Phone number</span><input class="field" name="phone_number" type="tel"><small>Never shown. You can sign in with it.</small></label>
+      </div>
+      <label class="fld"><span>I'm here as a</span><select class="field" name="role" data-options="roles"></select></label>
+      <div class="fld"><span>What interests you</span><div class="chips" id="interests"></div></div>
+      <div data-errors></div>
+      <div class="row end"><a class="btn btn-quiet" href="profile.html">Cancel</a><button class="btn">Save</button></div>
+    </form>
+  </div>
+</main>
+
+<script src="assets/js/pages/edit-profile.js"></script>
+</body>
+</html>

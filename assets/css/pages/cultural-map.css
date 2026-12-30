@@ -1,0 +1,11 @@
+/* The map and the list beside it. */
+.map-card { display: grid; grid-template-columns: 1fr 360px; height: 640px; max-height: calc(100dvh - 13rem); min-height: 460px; overflow: hidden; scroll-margin-top: 5rem; }
+.map-box { isolation: isolate; height: 100%; } .map-list { min-height: 0; overflow-y: auto; border-left: 1px solid rgb(var(--line)); } .map-count { padding: 1rem 1rem .25rem; font-size: .8rem; color: rgb(var(--subtle)); }
+.place-row { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .625rem; border-radius: .75rem; transition: background-color .2s; } .place-row:hover { background: rgb(var(--raised)); }
+.place { animation: arrive .3s var(--smooth); } .place > .btn { margin: .5rem; } .place-pic { height: 192px; } .place-text { padding: .75rem 1.25rem 1.25rem; } .place-text h2 { margin-top: .5rem; font-size: 1.25rem; font-weight: 700; line-height: 1.25; } .place-text .row.small { margin-top: .375rem; align-items: flex-start; } .place-text .row.small .icon { margin-top: 3px; }
+#sources h3 { display: flex; align-items: center; gap: .5rem; margin: 1rem 0 .5rem; padding-top: 1rem; border-top: 1px solid rgb(var(--line)); font-size: .9rem; } #sources li { margin-top: .375rem; color: rgb(var(--muted)); }
+.pin-map { isolation: isolate; height: 256px; overflow: hidden; border: 1px solid rgb(var(--line)); border-radius: 1rem; } .pin { filter: drop-shadow(0 3px 4px rgb(0 0 0 / .4)); }
+/* Leaflet in the site's own colours, and night colours for the dark look */
+.leaflet-container { background: rgb(var(--raised)); font: inherit; } .dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) sepia(.25); }
+.leaflet-container .leaflet-bar a, .leaflet-container .leaflet-control-attribution, .leaflet-container .leaflet-tooltip { background: rgb(var(--card)); color: rgb(var(--ink)); border-color: rgb(var(--line)); } .leaflet-container .leaflet-tooltip-top::before { border-top-color: rgb(var(--card)); } .leaflet-container .leaflet-control-attribution a { color: rgb(var(--gold)); }
+@media (max-width: 1023px) { .map-card { display: block; height: auto; max-height: none; } .map-box { height: 46vh; min-height: 300px; } .map-list { border-left: 0; border-top: 1px solid rgb(var(--line)); } }

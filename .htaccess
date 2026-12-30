@@ -1,23 +1,22 @@
 # Umurage Hub: web server rules (Apache 2.4: XAMPP and most hosts)
 Options -Indexes
-DirectoryIndex index.php
+DirectoryIndex index.html
 
 # Never hand out settings, the database file, notes or project files.
-<FilesMatch "(?i)(^\.|\.(sql|md|bak|log|ini|sh|bat|lock|ts|tsx)$|^(package(-lock)?|tsconfig.*|components|vercel)\.json$|\.config\.(js|ts)$)">
+<FilesMatch "(?i)(^\.|\.(sql|md|bak|log|ini|sh|bat|lock|zip|bundle)$)">
     Require all denied
 </FilesMatch>
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^(src|node_modules|supabase|scripts|database|docs|public|tests|\.git)(/|$) - [F,L]
-    # Uploaded files and the built app are sent as they are.
-    RewriteRule ^(uploads|dist)/ - [L]
-    RewriteRule ^((assets|img)/.+|sw\.js|theme-init\.js|manifest\.webmanifest|offline\.html|favicon\.ico|robots\.txt)$ dist/$1 [L]
-    # Every other address is a page of the app, so links and refreshes work anywhere.
+    RewriteRule ^(database|docs|tests|\.git)(/|$) - [F,L]
+    # An address that doesn't exist: old links are sent to the new page, the rest see "This page doesn't exist".
     RewriteCond %{REQUEST_FILENAME} !-f
-    RewriteRule ^ index.php [L]
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule !^(api|assets|uploads)/ not-found.php [L]
 </IfModule>
 
+# Compress pages, scripts and styles (the API compresses its own answers)
 <IfModule mod_deflate.c>
     AddOutputFilterByType DEFLATE text/html text/css text/plain application/javascript text/javascript application/manifest+json image/svg+xml
 </IfModule>
@@ -25,6 +24,8 @@ DirectoryIndex index.php
     AddType application/manifest+json .webmanifest
     AddType audio/webm .weba
     AddType font/woff2 .woff2
+    AddType image/svg+xml .svg
+    AddDefaultCharset utf-8
 </IfModule>
 
 <IfModule mod_headers.c>
@@ -32,9 +33,18 @@ DirectoryIndex index.php
     Header set X-Frame-Options "SAMEORIGIN"
     Header set Referrer-Policy "strict-origin-when-cross-origin"
     Header set Permissions-Policy "camera=(self), microphone=(self), geolocation=(self), payment=()"
+    # Live server with https: browsers remember never to use plain http for this site
     Header set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
-    # Built files have a new name each time they change, so browsers can keep them.
-    SetEnvIf Request_URI "/assets/[^/]+-[A-Za-z0-9_-]{8}\.[a-z0-9]+$" LONG_CACHE
-    Header set Cache-Control "public, max-age=31536000, immutable" env=LONG_CACHE
-    Header set Cache-Control "public, max-age=31536000, immutable" env=REDIRECT_LONG_CACHE
+    <FilesMatch "(\.html|^not-found\.php)$">
+        # Only this site's own scripts may run. Map pictures come from OpenStreetMap; other pictures, sound and film from any https address.
+        Header set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self'; worker-src 'self'; frame-ancestors 'self'; form-action 'self'; base-uri 'self'; object-src 'none'"
+    </FilesMatch>
+    # Pages, scripts and styles: ask for a newer version every time, so your changes show at once
+    <FilesMatch "\.(html|js|css|svg|webmanifest)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+    # Letters and pictures of the site hardly ever change
+    <FilesMatch "\.(woff2|webp|ico)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
 </IfModule>

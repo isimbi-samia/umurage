@@ -1,0 +1,4 @@
+/* Settings. */
+.set-title { display: flex; align-items: center; gap: .625rem; margin-bottom: 1rem; } .set-me small { display: block; font-size: .9rem; color: rgb(var(--muted)); } .set-me .avatar { width: 56px; height: 56px; } .set-me:hover { border-color: rgb(var(--gold) / .4); }
+.set-line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .625rem 0; } .set-line b { font-weight: 500; } .set-line small { display: block; } .slim.stack-5 > .page-head { margin-bottom: 0; }
+@media (max-width: 639px) { .choices-4 { grid-template-columns: 1fr 1fr; } }

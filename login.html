@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0a06">
+  <title>Sign in · Umurage Hub</title>
+  <meta name="description" content="Stories, songs, places and crafts from across Rwanda, shared by the people who live them.">
+  <script src="assets/js/theme.js"></script>
+  <link rel="icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="assets/img/logo-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/pages/auth.css">
+  <script src="assets/js/lang.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/lists.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/glide.js"></script>
+</head>
+<body class="auth">
+<div class="auth-picture">
+  <img src="assets/img/inyambo.webp" alt="Inyambo, the long-horned royal cattle of Rwanda">
+  <div class="auth-words">
+    <div class="weave"></div>
+    <p class="auth-line">Our heritage, in our own voices</p>
+    <p>Stories, songs, places and crafts from across Rwanda, shared by the people who live them.</p>
+  </div>
+</div>
+<div class="auth-side">
+  <div class="auth-bar" id="authBar"></div>
+  <script src="assets/js/shell.js"></script>
+  <main class="auth-main" id="main">
+    <h1>Murakaza neza</h1>
+    <p class="auth-text">Sign in to see what the community is sharing.</p>
+    <form id="loginForm" class="form">
+      <label class="fld"><span>Email, username or phone number</span><input class="field" name="identifier" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
+      <div>
+        <label class="fld"><span>Password</span><input class="field" name="password" type="password" autocomplete="current-password" required></label>
+        <p class="right"><a class="link small" href="forgot-password.html">Forgot your password?</a></p>
+      </div>
+      <div data-errors></div>
+      <button class="btn btn-big wide">Sign in</button>
+    </form>
+    <p class="auth-foot">New here? <a class="link" href="register.html" data-next>Create an account</a></p>
+  </main>
+</div>
+
+<script src="assets/js/pages/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0a06">
+  <title>Share something · Umurage Hub</title>
+  <script src="assets/js/theme.js"></script>
+  <link rel="icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="assets/img/logo-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/pages/upload.css">
+  <script src="assets/js/lang.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/lists.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/glide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<!-- The menu, the top bar and the phone bar are drawn by assets/js/shell.js -->
+<aside class="sidebar" id="sidebar" aria-label="Main menu"></aside>
+<header class="topbar" id="topbar"></header>
+<nav class="bottom-nav" id="bottomNav" aria-label="Quick menu"></nav>
+<script src="assets/js/shell.js"></script>
+
+<main class="main" id="main" tabindex="-1">
+  <div class="page narrow-page slim">
+    <header class="page-head">
+      <div>
+        <h1><svg class="icon i-24" aria-hidden="true"><use href="assets/img/icons.svg#cloud-upload"></use></svg> <span>Share something</span></h1>
+        <p>Share something about Rwanda's culture and history.</p>
+      </div>
+    </header>
+    <div class="tabs mb-5" id="kind" aria-label="What are you sharing">
+      <button data-value="image"><svg class="icon i-16" aria-hidden="true"><use href="assets/img/icons.svg#image"></use></svg> Picture</button>
+      <button data-value="video"><svg class="icon i-16" aria-hidden="true"><use href="assets/img/icons.svg#video"></use></svg> Video</button>
+      <button data-value="audio"><svg class="icon i-16" aria-hidden="true"><use href="assets/img/icons.svg#mic"></use></svg> Audio</button>
+      <button data-value="article"><svg class="icon i-16" aria-hidden="true"><use href="assets/img/icons.svg#pen-line"></use></svg> Writing</button>
+      <button data-value="book"><svg class="icon i-16" aria-hidden="true"><use href="assets/img/icons.svg#book-open"></use></svg> Book</button>
+      <button data-value="document"><svg class="icon i-16" aria-hidden="true"><use href="assets/img/icons.svg#file-text"></use></svg> Document</button>
+      <button data-value="story"><svg class="icon i-16" aria-hidden="true"><use href="assets/img/icons.svg#clapperboard"></use></svg> Story, 24 hours</button>
+    </div>
+    <form class="card pad form" id="shareForm">
+      <div class="filepick" id="file"></div>
+      <label class="fld" id="titleBox"><span>Title</span><input class="field" name="title" maxlength="200"></label>
+      <label class="fld"><span id="textLabel">About it</span><textarea class="field" name="description" rows="4"></textarea></label>
+      <div id="postOnly" class="form">
+        <div class="cols">
+          <label class="fld"><span>Subject</span><select class="field" name="category" data-options="categories"></select></label>
+          <label class="fld"><span>Region</span><select class="field" name="region" data-options="regions"></select></label>
+        </div>
+        <label class="fld"><span>Tags</span><input class="field" name="tags" placeholder="intore, dance, huye"><small>Separate them with commas.</small></label>
+        <div class="fld" id="coverBox"><span id="coverLabel">Cover picture (optional)</span><div class="filepick" id="cover"></div></div>
+      </div>
+      <div class="note song-row" id="songBox"></div>
+      <div data-errors></div>
+      <div class="row end"><a class="btn btn-quiet" href="index.html">Cancel</a><button class="btn" id="shareButton">Share</button></div>
+    </form>
+  </div>
+</main>
+
+<script src="assets/js/posts.js"></script>
+<script src="assets/js/stories.js"></script>
+<script src="assets/js/pages/upload.js"></script>
+</body>
+</html>

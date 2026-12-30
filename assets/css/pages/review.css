@@ -1,0 +1,2 @@
+/* Requests that wait for an administrator. */
+.request { animation: arrive .3s var(--smooth); } .request dl { margin: 1rem 0 1.25rem; } .request dl > div + div { margin-top: .75rem; } .request dt { font-size: .8rem; color: rgb(var(--subtle)); } .request dd { white-space: pre-line; overflow-wrap: anywhere; } .request small a:hover { color: rgb(var(--gold)); }

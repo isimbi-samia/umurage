@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0a06">
+  <title>Library · Umurage Hub</title>
+  <script src="assets/js/theme.js"></script>
+  <link rel="icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="assets/img/logo-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/pages/posts.css">
+  <script src="assets/js/lang.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/lists.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/glide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<!-- The menu, the top bar and the phone bar are drawn by assets/js/shell.js -->
+<aside class="sidebar" id="sidebar" aria-label="Main menu"></aside>
+<header class="topbar" id="topbar"></header>
+<nav class="bottom-nav" id="bottomNav" aria-label="Quick menu"></nav>
+<script src="assets/js/shell.js"></script>
+
+<main class="main" id="main" tabindex="-1">
+  <div class="page">
+    <header class="page-head">
+      <div>
+        <h1><svg class="icon i-24" aria-hidden="true"><use href="assets/img/icons.svg#book-open"></use></svg> <span data-i18n>Library</span></h1>
+        <p>Everything the community has shared: books, films, songs, pictures and writing.</p>
+      </div>
+      <div class="row wrap"><a class="btn" href="upload.html"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#cloud-upload"></use></svg> Share something</a></div>
+    </header>
+    <div class="tools">
+      <div class="tools-row">
+        <div class="search grow" id="find"><input class="field" type="text" inputmode="search" enterkeyhint="search" placeholder="Search the library" aria-label="Search the library"></div>
+        <select class="field narrow" id="subject" aria-label="Subject"><option value="">Every subject</option></select>
+      </div>
+      <div class="tabs tabs-small" id="kind" aria-label="Kind">
+        <button data-value="">All</button>
+        <button data-value="book">Books</button>
+        <button data-value="article">Articles</button>
+        <button data-value="video">Videos</button>
+        <button data-value="audio">Audio</button>
+        <button data-value="image">Pictures</button>
+        <button data-value="document">Documents</button>
+      </div>
+    </div>
+    <section id="shelf" hidden>
+      <h2 class="sub">From the shelf</h2>
+      <div class="shelf" id="books"></div>
+    </section>
+    <div id="feed"></div>
+  </div>
+</main>
+
+<script src="assets/js/posts.js"></script>
+<script src="assets/js/stories.js"></script>
+<script src="assets/js/pages/library.js"></script>
+</body>
+</html>

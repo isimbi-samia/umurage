@@ -1,0 +1,2 @@
+/* Sharing something. */
+.song { display: flex; align-items: center; gap: .75rem; padding: .625rem; border-radius: 1rem; } .song.mine { background: rgb(var(--gold) / .1); } .song small { display: block; } .song .sign-box:disabled { opacity: .5; }

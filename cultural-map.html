@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0a06">
+  <title>Cultural Map · Umurage Hub</title>
+  <script src="assets/js/theme.js"></script>
+  <link rel="icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="assets/img/logo-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="assets/css/pages/cultural-map.css">
+  <script src="assets/js/lang.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/lists.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/glide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<!-- The menu, the top bar and the phone bar are drawn by assets/js/shell.js -->
+<aside class="sidebar" id="sidebar" aria-label="Main menu"></aside>
+<header class="topbar" id="topbar"></header>
+<nav class="bottom-nav" id="bottomNav" aria-label="Quick menu"></nav>
+<script src="assets/js/shell.js"></script>
+
+<main class="main" id="main" tabindex="-1">
+  <div class="page">
+    <header class="page-head">
+      <div>
+        <h1><svg class="icon i-24" aria-hidden="true"><use href="assets/img/icons.svg#map"></use></svg> <span data-i18n>Cultural Map</span></h1>
+        <p>Museums, palaces and places with a story, each with its source.</p>
+      </div>
+      <div class="row wrap"><button type="button" class="btn" data-act="suggest"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#map-pin-plus"></use></svg> Suggest a place</button></div>
+    </header>
+    <div class="tools">
+      <div class="tools-row">
+        <div class="search grow" id="find"><input class="field" type="text" inputmode="search" enterkeyhint="search" data-i18n-placeholder="Search cultural places, districts, sectors..."></div>
+        <select class="field narrow" id="kind" data-i18n-label="Category" hidden></select>
+      </div>
+      <div class="tabs tabs-small" id="province" aria-label="Province">
+        <button data-value="">All Rwanda</button>
+        <button data-value="Kigali">Kigali</button>
+        <button data-value="Northern">Northern</button>
+        <button data-value="Southern">Southern</button>
+        <button data-value="Eastern">Eastern</button>
+        <button data-value="Western">Western</button>
+      </div>
+    </div>
+    <div id="mapError"></div>
+    <div class="card map-card" id="mapCard">
+      <div class="map-box" id="map"></div>
+      <div class="map-list" id="list"></div>
+    </div>
+  </div>
+</main>
+
+<!-- Suggest a place -->
+<div class="modal-back" id="suggestWindow" hidden>
+  <div class="modal modal-wide">
+    <div class="modal-head">
+      <div class="grow"><h2 class="modal-title">Suggest a place</h2><p class="modal-text">It shows on the map after an administrator has checked it and its source.</p></div>
+      <button type="button" class="btn-icon" data-act="close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#x"></use></svg></button>
+    </div>
+    <div class="modal-body">
+      <form id="placeForm" class="form">
+        <div class="fld"><span>Tap the map to mark the spot, then drag the pin</span><div class="pin-map" id="pinMap"></div></div>
+        <div class="cols">
+          <label class="fld"><span>Name</span><input class="field" name="name" required maxlength="200"></label>
+          <label class="fld"><span>Name in Kinyarwanda (optional)</span><input class="field" name="kinyarwanda_name" maxlength="200"></label>
+        </div>
+        <div class="cols cols-3">
+          <label class="fld"><span data-i18n>Category</span><select class="field" name="category" id="placeKind"></select></label>
+          <label class="fld"><span data-i18n>Province</span><select class="field" name="province" data-options="provinces"></select></label>
+          <label class="fld"><span data-i18n>District</span><select class="field" name="district" data-options="districts" data-value="Gasabo"></select></label>
+        </div>
+        <label class="fld"><span>Why this place matters</span><textarea class="field" name="description" rows="4" maxlength="5000" required></textarea></label>
+        <div class="cols">
+          <label class="fld"><span>Where you know this from</span><input class="field" name="source_title" required maxlength="255" placeholder="A book, a museum, an elder's name"></label>
+          <label class="fld"><span>Link to it (optional)</span><input class="field" name="source_url" type="url" placeholder="https://"></label>
+        </div>
+      </form>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-quiet" data-act="close">Cancel</button><button class="btn" form="placeForm">Send</button></div>
+  </div>
+</div>
+
+<script src="assets/vendor/leaflet/leaflet.js"></script>
+<script src="assets/js/map.js"></script>
+<script src="assets/js/pages/cultural-map.js"></script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+/* Asking for a badge. */
+.kinds { display: grid; gap: .625rem; } .kinds label { position: relative; display: block; padding: .75rem 1rem; border: 1px solid rgb(var(--line)); border-radius: 1rem; background: rgb(var(--surface)); cursor: pointer; transition: border-color .2s, background-color .2s; } .kinds label:hover { border-color: rgb(var(--gold) / .5); } .kinds label:has(:checked) { border-color: rgb(var(--gold)); background: rgb(var(--gold) / .1); } .kinds label:has(:focus-visible) { outline: 2px solid rgb(var(--gold)); outline-offset: 2px; } .kinds b, .kinds small { display: block; } .kinds small { color: rgb(var(--muted)); } .kinds input { position: absolute; opacity: 0; }
+@media (min-width: 640px) { .kinds { grid-template-columns: 1fr 1fr; } }

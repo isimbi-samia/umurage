@@ -7,7 +7,7 @@ Nothing here has been done yet. The live site and its Supabase project were not 
 The new version needs a host with **PHP 8 and MySQL**. Vercel does not run PHP or MySQL. If Vercel publishes `master` by itself, merging now would replace the live site with pages that have no server behind them. So first:
 
 1. Get a PHP and MySQL host, with https (recording from the microphone only works on https).
-2. Upload everything except `node_modules`, `src`, `supabase`, `tests` and `.git`. Import `database/umurage.sql` in the host's phpMyAdmin.
+2. Upload everything except `docs`, `tests` and `.git`. Import `database/umurage.sql` in the host's phpMyAdmin.
 3. Create `.env` there with the host's database details, `APP_ENV=production`, and the email settings.
 4. Try it on its own address, then move the domain, and only then merge.
 

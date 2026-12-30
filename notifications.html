@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0a06">
+  <title>Notifications · Umurage Hub</title>
+  <script src="assets/js/theme.js"></script>
+  <link rel="icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="assets/img/logo-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <script src="assets/js/lang.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/lists.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/glide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<!-- The menu, the top bar and the phone bar are drawn by assets/js/shell.js -->
+<aside class="sidebar" id="sidebar" aria-label="Main menu"></aside>
+<header class="topbar" id="topbar"></header>
+<nav class="bottom-nav" id="bottomNav" aria-label="Quick menu"></nav>
+<script src="assets/js/shell.js"></script>
+
+<main class="main" id="main" tabindex="-1">
+  <div class="page with-side">
+    <div class="page-main">
+      <header class="page-head">
+        <div>
+          <h1><svg class="icon i-24" aria-hidden="true"><use href="assets/img/icons.svg#bell"></use></svg> <span data-i18n>Notifications</span></h1>
+        </div>
+        <div class="row wrap"><button type="button" class="btn btn-line" id="readAll" data-act="readAll" hidden><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#check-check"></use></svg> <span data-i18n>Mark all as read</span></button></div>
+      </header>
+      <div id="notices"></div>
+    </div>
+    <aside class="side-col" id="sideCol" aria-label="More to see"></aside>
+  </div>
+</main>
+
+<script src="assets/js/pages/notifications.js"></script>
+</body>
+</html>

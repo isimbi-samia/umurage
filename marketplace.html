@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0a06">
+  <title>Marketplace · Umurage Hub</title>
+  <script src="assets/js/theme.js"></script>
+  <link rel="icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="assets/img/logo-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/pages/marketplace.css">
+  <script src="assets/js/lang.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/lists.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/glide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<!-- The menu, the top bar and the phone bar are drawn by assets/js/shell.js -->
+<aside class="sidebar" id="sidebar" aria-label="Main menu"></aside>
+<header class="topbar" id="topbar"></header>
+<nav class="bottom-nav" id="bottomNav" aria-label="Quick menu"></nav>
+<script src="assets/js/shell.js"></script>
+
+<main class="main" id="main" tabindex="-1">
+  <div class="page">
+    <header class="page-head">
+      <div>
+        <h1><svg class="icon i-24" aria-hidden="true"><use href="assets/img/icons.svg#shopping-bag"></use></svg> <span data-i18n>Marketplace</span></h1>
+        <p>Baskets, imigongo, instruments and more, from the people who make them.</p>
+      </div>
+      <div class="row wrap"><span id="shopButton"></span></div>
+    </header>
+    <div id="shopNote"></div>
+    <div class="tabs mb-4" id="view" aria-label="Show">
+      <button data-value="shop">Shop</button>
+      <button data-value="saved">Saved</button>
+      <button data-value="orders">Orders</button>
+      <button data-value="mine">My products</button>
+    </div>
+    <div class="tools" id="shopTools">
+      <div class="tools-row">
+        <div class="search grow" id="find"><input class="field" type="text" inputmode="search" enterkeyhint="search" placeholder="Search the marketplace" aria-label="Search the marketplace"></div>
+        <select class="field narrow" id="sort" aria-label="Order">
+          <option value="new">Newest first</option><option value="low">Lowest price</option><option value="high">Highest price</option>
+        </select>
+      </div>
+      <div class="tabs tabs-small" id="kind" aria-label="Kind" hidden></div>
+    </div>
+    <div class="tabs tabs-small mb-4" id="side" aria-label="Orders" hidden><button data-value="sold">To deliver</button><button data-value="bought">I bought</button></div>
+    <div id="list"></div>
+  </div>
+</main>
+
+<!-- Your order -->
+<div class="modal-back" id="orderWindow" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <div class="grow"><h2 class="modal-title">Your order</h2></div>
+      <button type="button" class="btn-icon" data-act="close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#x"></use></svg></button>
+    </div>
+    <div class="modal-body">
+      <form id="orderForm" class="form">
+        <div class="order-item" id="orderItem"></div>
+        <div class="cols">
+          <label class="fld"><span>Your name</span><input class="field" name="buyer_name" required autocomplete="name"></label>
+          <label class="fld"><span>Phone for the delivery</span><input class="field" name="phone" type="tel" required autocomplete="tel" placeholder="078..."></label>
+        </div>
+        <label class="fld"><span>Where to bring it</span><input class="field" name="delivery_address" required maxlength="300" placeholder="Street, building or a known place nearby"></label>
+        <div class="cols">
+          <label class="fld"><span>District</span><select class="field" name="district" data-options="districts" data-value="Gasabo"></select></label>
+          <label class="fld"><span>City or town</span><input class="field" name="city" value="Kigali" required></label>
+        </div>
+        <label class="fld"><span>Anything the seller should know</span><input class="field" name="delivery_instructions" maxlength="500"></label>
+        <p class="tiny subtle">The seller sees your name, phone number and address so they can deliver.</p>
+      </form>
+    </div>
+    <div class="modal-foot"><div class="row between wide"><p><small>Total, paid on delivery</small><br><b class="total" id="orderTotal"></b></p><button class="btn" form="orderForm">Place order</button></div></div>
+  </div>
+</div>
+
+<!-- Open a shop -->
+<div class="modal-back" id="shopWindow" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <div class="grow"><h2 class="modal-title">Open a shop</h2><p class="modal-text">An administrator checks each new shop before it can sell.</p></div>
+      <button type="button" class="btn-icon" data-act="close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#x"></use></svg></button>
+    </div>
+    <div class="modal-body">
+      <form id="shopForm" class="form">
+        <label class="fld"><span>Shop or artisan name</span><input class="field" name="business_name" required maxlength="160"></label>
+        <div class="cols">
+          <label class="fld"><span>Phone</span><input class="field" name="phone" type="tel" required><small>Buyers see it after they order.</small></label>
+          <label class="fld"><span>Email</span><input class="field" name="email" type="email"></label>
+        </div>
+        <div class="cols">
+          <label class="fld"><span>District</span><select class="field" name="district" data-options="districts" data-value="Gasabo"></select></label>
+          <label class="fld"><span>City or town</span><input class="field" name="city" value="Kigali"></label>
+        </div>
+        <label class="fld"><span>What you make or sell</span><textarea class="field" name="description" rows="4" maxlength="2000" required></textarea></label>
+      </form>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-quiet" data-act="close">Cancel</button><button class="btn" form="shopForm">Send request</button></div>
+  </div>
+</div>
+
+<!-- Add a product -->
+<div class="modal-back" id="productWindow" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <div class="grow"><h2 class="modal-title">Add a product</h2></div>
+      <button type="button" class="btn-icon" data-act="close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#x"></use></svg></button>
+    </div>
+    <div class="modal-body">
+      <form id="productForm" class="form">
+        <div id="productNow"></div>
+        <div class="filepick" id="productPicture"></div>
+        <label class="fld"><span>Name</span><input class="field" name="title" required maxlength="200"></label>
+        <div class="cols cols-3">
+          <label class="fld"><span>Price (RWF)</span><input class="field" name="price" type="number" min="0" inputmode="numeric" required></label>
+          <label class="fld"><span>In stock</span><input class="field" name="stock_count" type="number" min="0" inputmode="numeric" required></label>
+          <label class="fld"><span>Kind</span><select class="field" name="category" id="productKind"></select></label>
+        </div>
+        <label class="fld"><span>About it</span><textarea class="field" name="description" rows="4" maxlength="5000" placeholder="How it's made, what the pattern means, its size"></textarea></label>
+      </form>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-quiet" data-act="close">Cancel</button><button class="btn" form="productForm">Save</button></div>
+  </div>
+</div>
+
+<script src="assets/js/pages/marketplace.js"></script>
+</body>
+</html>
