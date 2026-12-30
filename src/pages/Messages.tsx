@@ -1,504 +1,92 @@
-import React, { useEffect, useRef, useState, useMemo } from 'react';
-import {
-  Send, Image as ImageIcon, Search, MessageSquare, Check, CheckCheck,
-  Loader2, Copy, Edit2, Trash2, X, CornerUpLeft, ChevronLeft, UserPlus, Shield
-} from 'lucide-react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowLeft, Check, CheckCheck, Clock, Copy, ImagePlus, Loader2, MessageCircle, Pencil, Search, Send, Trash2, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { useMessages } from '@/hooks/useMessages';
-import { toast } from 'sonner';
+import { Message, Person, startChat, useChat, useConversations } from '@/hooks/useMessages';
+import { db } from '@/lib/db';
+import { Avatar, Verified } from '@/components/common/Avatar';
+import { GlideBox } from '@/components/common/Glide';
+import { Confirm, Modal, Repeat, RowSkeleton } from '@/components/common/Page';
+import { clock, dayLabel, nameOf, timeAgo } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
-function formatMessageTime(dateStr: string | null): string {
-  if (!dateStr) return '';
-  const d = new Date(dateStr);
-  const now = new Date();
-  const diffHours = (now.getTime() - d.getTime()) / (1000 * 60 * 60);
+const isOnline = (p?: Person | null) => !!p?.last_seen_at && Date.now() - new Date(p.last_seen_at).getTime() < 3 * 60_000;
 
-  if (diffHours < 24) {
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  }
-  return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
-}
-
-export const Messages: React.FC = () => {
-  const { user, isAuthenticated, openAuth } = useAuth();
-  const { t } = useLanguage();
-  const {
-    conversations,
-    activeConversationId,
-    setActiveConversationId,
-    messages,
-    availableProfiles,
-    loadingConversations,
-    loadingMessages,
-    loadMessages,
-    sendMessage,
-    updateMessage,
-    deleteMessage,
-    startConversation,
-    sendTyping,
-    stopTyping,
-    typingUsers,
-  } = useMessages(user?.id);
-
-  const [inputContent, setInputContent] = useState('');
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
-  const [editContent, setEditContent] = useState('');
-  const [replyToMessage, setReplyToMessage] = useState<any | null>(null);
-  const [isStartingChat, setIsStartingChat] = useState(false);
-
-  const inputRef = useRef<HTMLInputElement>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (activeConversationId) {
-      loadMessages(activeConversationId);
-      setTimeout(() => inputRef.current?.focus(), 150);
-    }
-  }, [activeConversationId, loadMessages]);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
-
-  const activeConversation = useMemo(
-    () => conversations.find((c) => c.id === activeConversationId),
-    [conversations, activeConversationId]
-  );
-
-  const handleStartChatWithProfile = async (profileId: string) => {
-    setIsStartingChat(true);
-    try {
-      const convId = await startConversation(profileId);
-      if (convId) {
-        setActiveConversationId(convId);
-        setSearchQuery('');
-        setTimeout(() => inputRef.current?.focus(), 150);
-      }
-    } catch (e: any) {
-      toast.error(e.message || 'Failed to start conversation');
-    } finally {
-      setIsStartingChat(false);
-    }
-  };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setInputContent(e.target.value);
-    if (activeConversationId) {
-      if (e.target.value.trim()) {
-        sendTyping(activeConversationId);
-      } else {
-        stopTyping(activeConversationId);
-      }
-    }
-  };
-
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeConversationId) return;
-    if (!inputContent.trim() && !selectedFile) return;
-
-    try {
-      let finalContent = inputContent;
-      if (replyToMessage) {
-        finalContent = `Replying to: "${replyToMessage.content.slice(0, 35)}..." \n${inputContent}`;
-      }
-
-      await sendMessage({
-        conversationId: activeConversationId,
-        content: finalContent,
-        mediaFile: selectedFile,
-      });
-
-      setInputContent('');
-      setSelectedFile(null);
-      setReplyToMessage(null);
-      if (activeConversationId) stopTyping(activeConversationId);
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to send message');
-    }
-  };
-
-  const handleCopyMessage = (text: string) => {
-    navigator.clipboard.writeText(text);
-    toast.success('Message copied to clipboard');
-  };
-
-  const handleSaveEdit = async (messageId: string) => {
-    if (!editContent.trim()) return;
-    try {
-      await updateMessage(messageId, editContent);
-      toast.success('Message edited');
-      setEditingMessageId(null);
-      setEditContent('');
-    } catch (e: any) {
-      toast.error(e.message || 'Failed to edit message');
-    }
-  };
-
-  const handleDeleteMsg = async (messageId: string) => {
-    if (window.confirm('Are you sure you want to delete this message?')) {
-      try {
-        await deleteMessage(messageId);
-        toast.success('Message deleted');
-      } catch (e: any) {
-        toast.error(e.message || 'Failed to delete message');
-      }
-    }
-  };
-
-  const filteredProfiles = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
-    if (!q) return [];
-    return availableProfiles.filter((p) => {
-      const matchUser = p.username?.toLowerCase().includes(q);
-      const matchName = p.full_name?.toLowerCase().includes(q);
-      return matchUser || matchName;
-    });
-  }, [availableProfiles, searchQuery]);
-
-  const activeTypingUsers = activeConversationId ? typingUsers[activeConversationId] || [] : [];
-
-  if (!isAuthenticated) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
-        <MessageSquare size={48} className="text-umurage-gold mb-4" />
-        <h2 className="font-cinzel text-2xl text-umurage-gold font-bold mb-2">Direct Messages</h2>
-        <p className="text-umurage-muted text-sm max-w-md mb-6">
-          Sign in to connect, chat, and preserve stories directly with the Umurage community.
-        </p>
-        <button onClick={() => openAuth('login')} className="btn-gold px-6 py-2.5 font-bold">
-          Sign In to Chat
-        </button>
-      </div>
-    );
-  }
-
+const ChatList: React.FC<{ open: string | null; onOpen: (id: string) => void }> = ({ open, onOpen }) => {
+  const { user } = useAuth(); const { t } = useLanguage(); const { data = [], isLoading, error, refetch } = useConversations(); const [text, setText] = useState(''), [find, setFind] = useState(''), [busy, setBusy] = useState('');
+  useEffect(() => { const i = setTimeout(() => setFind(text.trim()), 200); return () => clearTimeout(i); }, [text]);
+  const people = useQuery<Person[]>({ queryKey: ['find-people', find], enabled: find.length > 0, queryFn: async () => { const x = `%${find.replace(/^@/, '').replace(/[%_\\]/g, '\\$&')}%`; const { data, error } = await db.from<Person>('public_profiles').select('id,username,full_name,avatar_url,verified').neq('id', user!.id).or([['full_name', 'ilike', x], ['username', 'ilike', x]]).limit(15); if (error) throw new Error(error.message); return data || []; } });
+  const start = async (id: string) => { setBusy(id); try { onOpen(await startChat(id)); setText(''); } catch (e) { toast.error((e as Error).message); } setBusy(''); };
   return (
-    <div className="animate-fade-in flex flex-col md:flex-row h-[calc(100vh-140px)] rounded-2xl overflow-hidden border border-[#5c3c1e] bg-[#140d08]">
-      {/* Left Column: Conversations & Search */}
-      <div
-        className={`w-full md:w-80 lg:w-96 border-r border-[#3d240e] flex flex-col bg-[#1a110a] flex-shrink-0 ${
-          activeConversationId ? 'hidden md:flex' : 'flex'
-        }`}
-      >
-        {/* Header & Search */}
-        <div className="p-3.5 border-b border-[#3d240e] space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h2 className="font-cinzel text-lg text-amber-300 font-bold">Messages</h2>
-            <span className="text-[10px] text-amber-200/60 font-semibold">{conversations.length} chats</span>
-          </div>
-          <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-amber-200/50" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search people to chat..."
-              className="w-full bg-[#24170d] border border-[#4a2e16] rounded-xl pl-9 pr-8 py-2 text-xs text-amber-50 placeholder:text-amber-200/40 focus:outline-none focus:border-amber-400/60"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-amber-200/50 hover:text-amber-50"
-              >
-                <X size={13} />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Conversation List or Search Results */}
-        <div className="flex-1 overflow-y-auto space-y-1 p-2">
-          {searchQuery ? (
-            <div>
-              <div className="flex items-center justify-between px-2 py-1 mb-1">
-                <p className="text-[10px] uppercase font-bold text-amber-400/70">People</p>
-                {isStartingChat && <Loader2 size={12} className="animate-spin text-amber-400" />}
-              </div>
-              {filteredProfiles.length === 0 ? (
-                <div className="text-center py-6 px-3 text-amber-200/50 text-xs italic">
-                  No people found matching "{searchQuery}"
-                </div>
-              ) : (
-                filteredProfiles.map((prof) => (
-                  <button
-                    key={prof.id}
-                    disabled={isStartingChat}
-                    onClick={() => handleStartChatWithProfile(prof.id)}
-                    className="w-full p-2.5 rounded-xl text-left hover:bg-[#28180d] transition-all flex items-center gap-3 border border-transparent hover:border-[#4a2e16] disabled:opacity-50"
-                  >
-                    <img
-                      src={prof.avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${prof.username || prof.full_name}`}
-                      alt={prof.username || 'User'}
-                      className="w-10 h-10 rounded-full object-cover border border-amber-700/50 flex-shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <p className="text-xs font-semibold text-amber-50 truncate">{prof.full_name || prof.username}</p>
-                        {prof.verified && <Shield size={11} className="text-green-400 flex-shrink-0" />}
-                      </div>
-                      <p className="text-[10px] text-amber-200/60 truncate">@{prof.username || 'user'}</p>
-                    </div>
-                    <UserPlus size={14} className="text-amber-400/60" />
-                  </button>
-                ))
-              )}
-            </div>
-          ) : loadingConversations ? (
-            <div className="flex justify-center py-10">
-              <Loader2 size={20} className="animate-spin text-amber-400" />
-            </div>
-          ) : conversations.length === 0 ? (
-            <div className="text-center py-12 px-4 text-amber-200/60 text-xs">
-              <MessageSquare size={36} className="text-amber-400/30 mx-auto mb-3" />
-              <p className="font-semibold text-amber-200 mb-1">No conversations yet</p>
-              <p className="text-[11px] text-amber-200/50">Search for someone above to start chatting.</p>
-            </div>
-          ) : (
-            conversations.map((conv) => {
-              const isActive = conv.id === activeConversationId;
-              return (
-                <button
-                  key={conv.id}
-                  onClick={() => setActiveConversationId(conv.id)}
-                  className={`w-full p-2.5 rounded-xl text-left transition-all flex items-center gap-3 ${
-                    isActive
-                      ? 'bg-amber-900/40 border border-amber-500/60'
-                      : 'hover:bg-[#24170d] border border-transparent'
-                  }`}
-                >
-                  <div className="relative flex-shrink-0">
-                    <img
-                      src={conv.participant.avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${conv.participant.username}`}
-                      alt={conv.participant.username || 'User'}
-                      className="w-11 h-11 rounded-full object-cover border border-amber-700/40"
-                    />
-                    {conv.unreadCount > 0 && (
-                      <span className="absolute -top-1 -right-1 bg-amber-500 text-black text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-md">
-                        {conv.unreadCount}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between mb-0.5">
-                      <p className="text-xs font-semibold text-amber-50 truncate">
-                        {conv.participant.full_name || conv.participant.username}
-                      </p>
-                      <span className="text-[10px] text-amber-200/40 flex-shrink-0 ml-1">
-                        {formatMessageTime(conv.updatedAt)}
-                      </span>
-                    </div>
-                    <p className={`text-[11px] truncate ${conv.unreadCount > 0 ? 'text-amber-300 font-semibold' : 'text-amber-200/60'}`}>
-                      {conv.lastMessage?.content || 'Started a conversation'}
-                    </p>
-                  </div>
-                </button>
-              );
-            })
-          )}
-        </div>
-      </div>
-
-      {/* Right Column: Chat Stream & Message Bar */}
-      <div className={`flex-1 flex flex-col bg-[#140d08] ${!activeConversationId ? 'hidden md:flex' : 'flex'}`}>
-        {activeConversation ? (
-          <>
-            {/* Chat Top Header */}
-            <div className="p-3.5 border-b border-[#3d240e] bg-[#1a110a] flex items-center gap-3">
-              <button
-                onClick={() => setActiveConversationId(null)}
-                className="md:hidden p-1.5 rounded-lg text-amber-300 hover:bg-[#24170d] mr-1"
-                title="Back to conversation list"
-              >
-                <ChevronLeft size={20} />
-              </button>
-
-              <img
-                src={activeConversation.participant.avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${activeConversation.participant.username}`}
-                alt={activeConversation.participant.username || 'User'}
-                className="w-9 h-9 rounded-full object-cover border border-amber-700/40 flex-shrink-0"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <p className="text-xs font-bold text-amber-300 truncate">
-                    {activeConversation.participant.full_name || activeConversation.participant.username}
-                  </p>
-                  {activeConversation.participant.verified && (
-                    <Shield size={12} className="text-green-400 flex-shrink-0" />
-                  )}
-                </div>
-                <p className="text-[10px] text-green-400 font-semibold flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" /> Active on Umurage Hub
-                </p>
-              </div>
-            </div>
-
-            {/* Message Stream */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {loadingMessages ? (
-                <div className="flex justify-center py-16">
-                  <Loader2 size={22} className="animate-spin text-amber-400" />
-                </div>
-              ) : messages.length === 0 ? (
-                <div className="text-center py-16 text-amber-200/50 text-xs">
-                  <MessageSquare size={36} className="text-amber-400/30 mx-auto mb-2" />
-                  <p className="font-semibold text-amber-300 mb-1">Start chatting</p>
-                  <p>Say "Muraho!" to {activeConversation.participant.full_name || activeConversation.participant.username}.</p>
-                </div>
-              ) : (
-                messages.map((msg) => {
-                  const isSelf = msg.sender_id === user?.id;
-                  const isEditing = editingMessageId === msg.id;
-
-                  return (
-                    <div key={msg.id} className={`flex gap-2.5 group ${isSelf ? 'flex-row-reverse' : ''}`}>
-                      <div className={`max-w-[75%] flex flex-col ${isSelf ? 'items-end' : ''}`}>
-                        <div
-                          className={`relative p-3 rounded-2xl text-xs leading-relaxed ${
-                            isSelf
-                              ? 'bg-amber-900/60 text-amber-50 rounded-tr-xs border border-amber-600/40'
-                              : 'bg-[#22160d] text-amber-50 rounded-tl-xs border border-[#4a2e16]'
-                          }`}
-                        >
-                          {msg.media_url && (
-                            <img src={msg.media_url} alt="Attachment" className="rounded-xl mb-2 max-h-56 object-cover" />
-                          )}
-
-                          {isEditing ? (
-                            <div className="space-y-2">
-                              <input
-                                type="text"
-                                value={editContent}
-                                onChange={(e) => setEditContent(e.target.value)}
-                                className="w-full bg-[#18110a] border border-amber-500 rounded px-2 py-1 text-xs text-amber-50 focus:outline-none"
-                              />
-                              <div className="flex gap-1 justify-end">
-                                <button
-                                  onClick={() => setEditingMessageId(null)}
-                                  className="text-[10px] text-amber-200/60 hover:text-amber-100 px-2 py-0.5"
-                                >
-                                  Cancel
-                                </button>
-                                <button
-                                  onClick={() => handleSaveEdit(msg.id)}
-                                  className="text-[10px] text-amber-400 font-bold hover:underline px-2 py-0.5"
-                                >
-                                  Save
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <p className="whitespace-pre-line leading-relaxed">{msg.content}</p>
-                          )}
-
-                          {/* Hover Actions */}
-                          <div
-                            className={`absolute top-1 ${
-                              isSelf ? '-left-20' : '-right-20'
-                            } opacity-0 group-hover:opacity-100 transition-opacity bg-black/80 p-1 rounded-lg flex items-center gap-1 border border-amber-800/40 text-[10px] z-10`}
-                          >
-                            <button onClick={() => handleCopyMessage(msg.content)} title="Copy">
-                              <Copy size={12} className="text-amber-300" />
-                            </button>
-                            <button onClick={() => setReplyToMessage(msg)} title="Reply">
-                              <CornerUpLeft size={12} className="text-amber-300" />
-                            </button>
-                            {isSelf && (
-                              <>
-                                <button
-                                  onClick={() => {
-                                    setEditingMessageId(msg.id);
-                                    setEditContent(msg.content);
-                                  }}
-                                  title="Edit"
-                                >
-                                  <Edit2 size={12} className="text-amber-300" />
-                                </button>
-                                <button onClick={() => handleDeleteMsg(msg.id)} title="Delete">
-                                  <Trash2 size={12} className="text-red-400" />
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1 text-[9px] text-amber-200/50 mt-1 px-1">
-                          <span>{formatMessageTime(msg.created_at)}</span>
-                          {isSelf && (msg.read ? <CheckCheck size={12} className="text-blue-400" /> : <Check size={12} />)}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-
-              {/* Typing indicator */}
-              {activeTypingUsers.length > 0 && (
-                <div className="flex items-center gap-2 text-xs text-amber-400/80 italic p-1 animate-pulse">
-                  <span className="inline-block w-2 h-2 rounded-full bg-amber-400 animate-bounce" />
-                  <span>typing...</span>
-                </div>
-              )}
-
-              <div ref={messagesEndRef} />
-            </div>
-
-            {/* Reply Preview */}
-            {replyToMessage && (
-              <div className="px-4 py-2 bg-[#24170d] border-t border-[#3d240e] text-xs text-amber-300 flex items-center justify-between">
-                <span className="truncate">Replying to: "{replyToMessage.content.slice(0, 40)}..."</span>
-                <button onClick={() => setReplyToMessage(null)} className="text-amber-200/60 hover:text-amber-100">
-                  <X size={14} />
-                </button>
-              </div>
-            )}
-
-            {/* Message Input Form */}
-            <form onSubmit={handleSend} className="p-3 border-t border-[#3d240e] bg-[#1a110a] flex items-center gap-2">
-              <label className="cursor-pointer text-amber-400 p-2 hover:bg-[#24170d] rounded-xl transition-colors">
-                <ImageIcon size={18} />
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                  className="hidden"
-                />
-              </label>
-
-              <input
-                ref={inputRef}
-                type="text"
-                value={inputContent}
-                onChange={handleInputChange}
-                placeholder={`Message ${activeConversation.participant.full_name || activeConversation.participant.username}...`}
-                className="flex-1 bg-[#24170d] border border-[#4a2e16] rounded-xl px-3.5 py-2 text-xs text-amber-50 placeholder:text-amber-200/40 focus:outline-none focus:border-amber-400/60"
-              />
-
-              <button
-                type="submit"
-                disabled={!inputContent.trim() && !selectedFile}
-                className="btn-gold p-2 rounded-xl text-black font-bold disabled:opacity-40"
-              >
-                <Send size={16} />
-              </button>
-            </form>
-          </>
-        ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-amber-200/50">
-            <MessageSquare size={44} className="text-amber-400/40 mb-3" />
-            <h3 className="text-amber-300 font-cinzel text-base font-bold mb-1">Select a Conversation</h3>
-            <p className="text-xs max-w-xs leading-relaxed">
-              Choose an existing chat or search for a community member to start messaging.
-            </p>
-          </div>
-        )}
+    <div className="flex h-full flex-col">
+      <div className="px-4 pb-3 pt-4"><h1 className="mb-3 font-cinzel text-xl font-bold text-umurage-gold">{t('nav.messages')}</h1><div className="relative"><Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-umurage-subtle" /><input className="field !pl-10 !pr-10" value={text} onChange={e => setText(e.target.value)} placeholder="Find someone to message" aria-label="Find someone to message" />{text && <button className="btn-icon absolute right-1 top-1/2 !h-9 !w-9 -translate-y-1/2" aria-label="Clear" onClick={() => setText('')}><X size={15} /></button>}</div></div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+        {text.trim() ? people.isLoading || find !== text.trim() ? <Repeat n={4}><RowSkeleton /></Repeat> : !people.data?.length ? <p className="px-4 py-10 text-center text-sm text-umurage-muted">Nobody matches "{text}".</p>
+          : people.data.map(p => <button key={p.id} onClick={() => start(p.id)} disabled={!!busy} className="flex w-full items-center gap-3 rounded-2xl p-2.5 text-left transition-colors hover:bg-umurage-raised"><Avatar src={p.avatar_url} name={nameOf(p)} size={46} /><span className="min-w-0 flex-1"><span className="flex items-center gap-1"><span className="truncate text-sm font-semibold">{nameOf(p)}</span>{p.verified && <Verified size={14} />}</span><span className="block truncate text-xs text-umurage-subtle">@{p.username}</span></span>{busy === p.id && <Loader2 size={17} className="animate-spin text-umurage-gold" />}</button>)
+          : isLoading ? <Repeat n={6}><RowSkeleton /></Repeat> : error ? <button onClick={() => refetch()} className="w-full px-4 py-10 text-center text-sm text-umurage-muted">{(error as Error).message} <span className="text-umurage-gold">Try again</span></button>
+            : !data.length ? <p className="px-6 py-12 text-center text-sm text-umurage-muted">No chats yet. Find someone above and say muraho.</p>
+              : <GlideBox highlight="rounded-2xl bg-umurage-gold/15">{data.map(c => { const p = c.other_user, m = c.last_message, on = c.id === open; return (
+                <button key={c.id} data-on={on} aria-current={on} onClick={() => onOpen(c.id)} className={cn('flex w-full items-center gap-3 rounded-2xl p-2.5 text-left transition-colors', !on && 'hover:bg-umurage-raised/70')}><Avatar src={p.avatar_url} name={nameOf(p)} size={50} online={isOnline(p)} />
+                  <span className="min-w-0 flex-1"><span className="flex items-center gap-1"><span className="truncate text-sm font-semibold">{nameOf(p)}</span>{p.verified && <Verified size={14} />}<span className="ml-auto flex-shrink-0 pl-2 text-2xs text-umurage-subtle">{timeAgo(m?.created_at || c.updated_at)}</span></span>
+                    <span className="flex items-center gap-2"><span className={cn('min-w-0 flex-1 truncate text-[0.85rem]', c.unread_count ? 'font-semibold' : 'text-umurage-muted')}>{m ? `${m.sender_id === user?.id ? 'You: ' : ''}${m.content || 'Photo'}` : 'Say muraho'}</span>{c.unread_count > 0 && <span className="min-w-[20px] rounded-full bg-umurage-strong px-1.5 text-center text-2xs font-bold leading-5 text-umurage-ongold">{c.unread_count}</span>}</span></span></button>); })}</GlideBox>}
       </div>
     </div>
   );
 };
 
+const Chat: React.FC<{ id: string; person?: Person; onBack: () => void }> = ({ id, person, onBack }) => {
+  const { user } = useAuth(); const c = useChat(id); const [text, setText] = useState(''), [file, setFile] = useState<{ f: File; url: string } | null>(null), [edit, setEdit] = useState<Message | null>(null), [ask, setAsk] = useState<Message | null>(null), [menu, setMenu] = useState<string | null>(null), [photo, setPhoto] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null), input = useRef<HTMLTextAreaElement>(null), pick = useRef<HTMLInputElement>(null), low = useRef(true), tall = useRef(0); const first = c.messages[0]?.id, last = c.messages[c.messages.length - 1];
+  // Stay at the newest message, unless you scrolled up to read; loading older ones doesn't move what you're reading.
+  useLayoutEffect(() => { const b = box.current; if (b && tall.current) { b.scrollTop += b.scrollHeight - tall.current; tall.current = 0; } }, [first]);
+  useLayoutEffect(() => { const b = box.current; if (b && (low.current || last?.sender_id === user?.id)) b.scrollTop = b.scrollHeight; }, [last?.id, c.isLoading, user?.id]);
+  useEffect(() => { if (window.matchMedia('(pointer: fine)').matches) input.current?.focus(); }, []);
+  useLayoutEffect(() => { const i = input.current; if (i) { i.style.height = 'auto'; i.style.height = `${Math.min(i.scrollHeight, 140)}px`; } }, [text]);
+  const older = () => { const b = box.current; if (!b) return; low.current = b.scrollHeight - b.scrollTop - b.clientHeight < 80; if (b.scrollTop < 120 && c.hasNextPage && !c.isFetchingNextPage) { tall.current = b.scrollHeight; c.fetchNextPage(); } };
+  const go = (e?: React.FormEvent) => { e?.preventDefault(); const v = text.trim(); if (edit) { if (v && v !== edit.content) c.edit.mutate({ id: edit.id, content: v }); setEdit(null); setText(''); return; } if (!v && !file) return; c.send.mutate({ content: v, file: file?.f }); setText(''); setFile(null); low.current = true; };
+  return (
+    <div className="flex h-full min-w-0 flex-col">
+      <header className="flex items-center gap-3 border-b border-umurage-border px-3 py-2.5"><button onClick={onBack} className="btn-icon md:hidden" aria-label="Back to your chats"><ArrowLeft size={20} /></button>
+        <Link to={person ? `/profile?user=${person.id}` : '#'} className="flex min-w-0 items-center gap-3"><Avatar src={person?.avatar_url} name={nameOf(person)} size={42} online={isOnline(person)} /><span className="min-w-0"><span className="flex items-center gap-1.5"><span className="truncate font-semibold">{nameOf(person)}</span>{person?.verified && <Verified />}</span><span className="block truncate text-xs text-umurage-subtle">{isOnline(person) ? 'Online now' : person?.last_seen_at ? `Last here ${timeAgo(person.last_seen_at).toLowerCase()}` : person && `@${person.username}`}</span></span></Link></header>
+      <div ref={box} onScroll={older} role="log" aria-label="Messages" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4" onClick={() => setMenu(null)}>
+        {c.isLoading ? <div className="flex h-full items-center justify-center"><Loader2 className="animate-spin text-umurage-gold" /></div> : c.error && !c.messages.length ? <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-umurage-muted">{c.error.message}<button className="btn-outline-gold" onClick={() => c.refetch()}>Try again</button></div>
+          : !c.messages.length ? <div className="flex h-full flex-col items-center justify-center text-center text-sm text-umurage-muted"><Avatar src={person?.avatar_url} name={nameOf(person)} size={72} /><p className="mt-3">This is the start of your chat with {nameOf(person)}.</p></div> : <>
+            {c.isFetchingNextPage && <Loader2 size={18} className="mx-auto mb-3 animate-spin text-umurage-gold" />}
+            {c.messages.map((m, i) => { const prev = c.messages[i - 1], next = c.messages[i + 1], mine = m.sender_id === user?.id, day = !prev || dayLabel(prev.created_at) !== dayLabel(m.created_at);
+              const run = !!prev && !day && prev.sender_id === m.sender_id && +new Date(m.created_at) - +new Date(prev.created_at) < 300_000, end = !next || next.sender_id !== m.sender_id || +new Date(next.created_at) - +new Date(m.created_at) >= 300_000; const read = mine && (m.read || (!!c.readTo && m.created_at <= c.readTo));
+              return (
+                <React.Fragment key={m.id}>{day && <p className="my-4 text-center text-xs font-medium text-umurage-subtle">{dayLabel(m.created_at)}</p>}
+                  <div className={cn('group flex items-end gap-1', mine ? 'justify-end' : 'justify-start', run ? 'mt-0.5' : 'mt-3')}>
+                    <div className={cn('relative max-w-[82%] sm:max-w-[70%]', mine && 'flex flex-col items-end')}>
+                      <div onClick={e => { e.stopPropagation(); if (!m.state) setMenu(o => (o === m.id ? null : m.id)); }} className={cn('w-fit max-w-full cursor-pointer overflow-hidden rounded-[20px] text-sm leading-relaxed', mine ? 'bg-umurage-strong text-umurage-ongold' : 'bg-umurage-raised', mine ? run && 'rounded-tr-md' : run && 'rounded-tl-md', mine ? !end && 'rounded-br-md' : !end && 'rounded-bl-md', m.state && 'opacity-70')}>
+                        {m.media_url && <button onClick={e => { e.stopPropagation(); setPhoto(m.media_url); }} className="block"><img src={m.media_url} alt="Photo" loading="lazy" onLoad={() => { const b = box.current; if (b && low.current) b.scrollTop = b.scrollHeight; }} className="max-h-72 min-h-[80px] max-w-full object-cover" /></button>}{m.content && <p className="whitespace-pre-line break-words px-3.5 py-2">{m.content}</p>}</div>
+                      {menu === m.id && <div className="animate-fade-in mt-1 flex w-fit rounded-xl border border-umurage-border bg-umurage-card p-0.5 shadow-lift" onClick={e => e.stopPropagation()}>{m.content && <button className="btn-quiet !min-h-[36px] text-xs" onClick={() => { navigator.clipboard?.writeText(m.content).then(() => toast.success('Copied.')); setMenu(null); }}><Copy size={14} /> Copy</button>}{mine && m.content && <button className="btn-quiet !min-h-[36px] text-xs" onClick={() => { setEdit(m); setText(m.content); setMenu(null); input.current?.focus(); }}><Pencil size={14} /> Edit</button>}{mine && <button className="btn-quiet !min-h-[36px] text-xs !text-red-400" onClick={() => { setAsk(m); setMenu(null); }}><Trash2 size={14} /> Delete</button>}</div>}
+                      {(end || m.state === 'failed') && <p className="mt-0.5 flex items-center gap-1 px-1.5 text-2xs text-umurage-subtle">{m.state === 'failed' ? <span className="text-red-400">Not sent. <button className="font-semibold underline" onClick={() => c.send.mutate({ content: m.content, id: m.id })} hidden={!m.content}>Send again</button></span> : <>{clock(m.created_at)}{m.edited_at && ' · edited'}{mine && (m.state === 'sending' ? <Clock size={12} /> : read ? <CheckCheck size={14} className="text-umurage-gold" aria-label="Read" /> : <Check size={14} aria-label="Sent" />)}</>}</p>}
+                    </div></div></React.Fragment>); })}</>}
+      </div>
+      <form onSubmit={go} className="safe-b border-t border-umurage-border p-3">
+        {edit && <p className="mb-2 flex items-center justify-between rounded-xl bg-umurage-raised px-3 py-1.5 text-xs">Editing your message <button type="button" onClick={() => { setEdit(null); setText(''); }} aria-label="Stop editing" className="p-1"><X size={14} /></button></p>}
+        {file && <div className="relative mb-2 w-fit"><img src={file.url} alt="" className="h-20 rounded-xl" /><button type="button" onClick={() => setFile(null)} aria-label="Remove the photo" className="absolute -right-2 -top-2 rounded-full bg-black/80 p-1 text-white"><X size={13} /></button></div>}
+        <div className="flex items-end gap-2">{!edit && <><button type="button" className="btn-icon" onClick={() => pick.current?.click()} aria-label="Add a photo"><ImagePlus size={20} /></button><input ref={pick} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setFile({ f, url: URL.createObjectURL(f) }); }} /></>}
+          <textarea ref={input} rows={1} value={text} maxLength={4000} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); go(); } if (e.key === 'Escape' && edit) { setEdit(null); setText(''); } }} placeholder="Write a message" aria-label="Write a message" className="field max-h-36 !min-h-[44px] flex-1 resize-none !rounded-3xl" />
+          <button className="btn-gold !h-11 !w-11 !rounded-full !p-0" disabled={!text.trim() && !file} aria-label={edit ? 'Save' : 'Send'}>{edit ? <Check size={19} /> : <Send size={18} />}</button></div>
+      </form>
+      {ask && <Confirm title="Delete this message?" text="It goes for both of you." busy={c.remove.isPending} onClose={() => setAsk(null)} onYes={() => c.remove.mutate(ask.id, { onSettled: () => setAsk(null) })} />}
+      {photo && <Modal wide onClose={() => setPhoto(null)}><img src={photo} alt="Photo" className="mx-auto max-h-[75vh] rounded-xl" /></Modal>}
+    </div>
+  );
+};
+
+const Messages: React.FC = () => {
+  const [q, setQ] = useSearchParams(); const open = q.get('chat'); const { data = [] } = useConversations(); const chat = data.find(c => c.id === open);
+  return (
+    <div className="flex h-[calc(100dvh-4rem)] overflow-hidden lg:h-[calc(100dvh-6.5rem)] lg:rounded-3xl lg:border lg:border-umurage-border lg:bg-umurage-card lg:shadow-lift">
+      <aside className={cn('w-full border-umurage-border md:w-80 md:flex-shrink-0 md:border-r lg:w-[340px]', open ? 'hidden md:block' : 'pb-16 lg:pb-0')}><ChatList open={open} onOpen={id => setQ({ chat: id })} /></aside>
+      <section className={cn('min-w-0 flex-1', !open && 'hidden md:block')}>{open ? <Chat key={open} id={open} person={chat?.other_user} onBack={() => setQ({})} /> : <div className="flex h-full flex-col items-center justify-center px-6 text-center text-sm text-umurage-muted"><span className="mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-umurage-gold/10 text-umurage-gold"><MessageCircle size={28} /></span>Choose a chat, or find someone to talk to.</div>}</section>
+    </div>
+  );
+};
 export default Messages;

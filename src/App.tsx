@@ -1,152 +1,124 @@
-import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { Suspense, useEffect, useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { WifiOff } from 'lucide-react';
 import { LanguageProvider } from '@/contexts/LanguageContext';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
-import { Loader2 } from 'lucide-react';
+import { ApiError, BASE } from '@/lib/api';
+import { useLook } from '@/lib/theme';
+import { cn } from '@/lib/utils';
+import { useLiveRefresh } from '@/hooks/useNotifications';
+import { PageSkeleton } from '@/components/common/Page';
 import Sidebar from '@/components/layout/Sidebar';
 import TopBar from '@/components/layout/TopBar';
+import BottomNav from '@/components/layout/BottomNav';
+import SearchPalette from '@/components/layout/SearchPalette';
 import RightSidebar from '@/components/features/RightSidebar';
 import AuthModal from '@/components/features/AuthModal';
-import Home from '@/pages/Home';
-import Library from '@/pages/Library';
-import StoriesPage from '@/pages/StoriesPage';
-import OralHistory from '@/pages/OralHistory';
-import CulturalMap from '@/pages/CulturalMap';
-import Discussions from '@/pages/Discussions';
-import CulturalEvents from '@/pages/CulturalEvents';
-import Marketplace from '@/pages/Marketplace';
-import Courses from '@/pages/Courses';
-import MyHeritage from '@/pages/MyHeritage';
-import AIGuide from '@/pages/AIGuide';
-import Settings from '@/pages/Settings';
-import Profile from '@/pages/Profile';
-import Upload from '@/pages/Upload';
-import Messages from '@/pages/Messages';
-import HeritageArchive from '@/pages/HeritageArchive';
-import PostDetail from '@/pages/PostDetail';
-import Verification from '@/pages/Verification';
-import Notifications from '@/pages/Notifications';
-import Register from '@/pages/Register';
-import Login from '@/pages/Login';
-import ForgotPassword from '@/pages/ForgotPassword';
-import ResetPassword from '@/pages/ResetPassword';
-import EditProfile from '@/pages/EditProfile';
-import FollowersList from '@/pages/FollowersList';
-import FollowingList from '@/pages/FollowingList';
 import NotFound from '@/pages/NotFound';
-import RealtimeInitializer from '@/components/RealtimeInitializer';
+import { PAGES, PUBLIC_PAGES } from '@/routes';
 
 const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      staleTime: 30000,
-    },
-  },
+  defaultOptions: { queries: { staleTime: 30_000, gcTime: 15 * 60_000, refetchOnWindowFocus: false, retry: (n, e) => n < 2 && !(e instanceof ApiError && e.status >= 400 && e.status < 500) } },
 });
 
-const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-
-  return (
-    <div className="min-h-screen bg-[#0e0906] text-[#f2e6d8] relative overflow-x-hidden">
-      <div className="inyambo-bg" />
-      <div className="fixed inset-0 imigongo-pattern pointer-events-none z-0 opacity-40" />
-
-      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-      <TopBar
-        onMenuToggle={() => setSidebarOpen(!sidebarOpen)}
-        menuOpen={sidebarOpen}
-      />
-
-      <main className="relative z-10 pt-16 min-h-screen overflow-auto lg:ml-[250px] lg:mr-80">
-        <div className="w-full max-w-none px-4 py-5 lg:px-6">
-          {children}
-        </div>
-      </main>
-
-      <div className="hidden lg:block fixed right-0 top-16 h-[calc(100vh-64px)] w-80 overflow-auto p-4 z-10">
-        <RightSidebar />
+/** If one page breaks, the rest of the app keeps working. */
+class Guard extends React.Component<{ at: string; children: React.ReactNode }, { error: Error | null; at: string }> {
+  state = { error: null as Error | null, at: this.props.at };
+  static getDerivedStateFromError(error: Error) { return { error }; }
+  static getDerivedStateFromProps(p: { at: string }, s: { at: string }) { return p.at !== s.at ? { error: null, at: p.at } : null; }
+  componentDidCatch(e: Error) { console.error(e); }
+  render() {
+    if (!this.state.error) return this.props.children;
+    const old = /dynamically imported module|Importing a module|Failed to fetch/i.test(this.state.error.message);   // a newer version was put online while this tab was open
+    return (
+      <div role="alert" className="umurage-card mx-auto mt-10 max-w-md p-8 text-center">
+        <h2 className="text-lg font-semibold">{old ? 'This page needs a refresh' : 'Something went wrong on this page'}</h2>
+        <p className="mt-1 text-sm text-umurage-muted">{old ? 'It couldn\'t be loaded. Refresh to get the newest version.' : 'The rest of Umurage Hub still works. Refresh, or open another page.'}</p>
+        <button className="btn-gold mt-5" onClick={() => location.reload()}>Refresh</button>
       </div>
+    );
+  }
+}
 
+/** New pages start at the top; going back returns to where you were. */
+const spots = new Map<string, number>();
+const ScrollKeeper = () => {
+  const { pathname, search, key } = useLocation(); const how = useNavigationType();
+  useEffect(() => {
+    const save = () => spots.set(key, window.scrollY);
+    if (how === 'POP') { const y = spots.get(key) ?? 0; let n = 0; const go = () => { window.scrollTo(0, y); if (window.scrollY < y - 4 && n++ < 20) setTimeout(go, 50); }; go(); }
+    else window.scrollTo(0, 0);
+    window.addEventListener('scroll', save, { passive: true });
+    return () => window.removeEventListener('scroll', save);
+  }, [pathname, search, key]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+};
+
+const LiveRefresh = () => { useLiveRefresh(false); return null; };
+const WITH_SIDE = ['/', '/profile', '/stories', '/notifications', '/oral-history'];   // the other pages use the whole width
+
+const Shell: React.FC = () => {
+  const { user, loading, offline } = useAuth(); const { shown } = useLook(); const { pathname } = useLocation();
+  const [menu, setMenu] = useState(false), [search, setSearch] = useState(false);
+  useEffect(() => { setMenu(false); setSearch(false); }, [pathname]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName || '') || (e.target as HTMLElement)?.isContentEditable;
+      if ((e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing)) { e.preventDefault(); setSearch(true); }
+    };
+    window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key);
+  }, []);
+
+  const outside = PUBLIC_PAGES.includes(pathname);
+  const side = !!user && (WITH_SIDE.includes(pathname) || pathname.startsWith('/post/'));
+  const chat = pathname === '/messages';
+  const pages = (
+    <Guard at={pathname}><Suspense fallback={<PageSkeleton />}><Routes>
+      {Object.entries(PAGES).map(([path, { View }]) => <Route key={path} path={path} element={PUBLIC_PAGES.includes(path) ? (user && path !== '/forgot-password' ? <GoOn /> : <View />) : <NeedsUser><View /></NeedsUser>} />)}
+      <Route path="/events" element={<Move to="/cultural-events" />} /><Route path="/map" element={<Move to="/cultural-map" />} /><Route path="/reset-password" element={<Move to="/forgot-password" />} />
+      <Route path="*" element={<NotFound />} />
+    </Routes></Suspense></Guard>
+  );
+  return (
+    <div className="relative min-h-dvh">
+      <div className="app-backdrop" /><ScrollKeeper />
+      {outside || (!user && !loading) ? <main className="relative z-10">{pages}</main> : (
+        <>
+          <a href="#main" className="sr-only z-[100] rounded-lg bg-umurage-strong px-4 py-2 text-umurage-ongold focus:not-sr-only focus:fixed focus:left-3 focus:top-3" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to the page</a>
+          <Sidebar open={menu} onClose={() => setMenu(false)} />
+          <TopBar onMenu={() => setMenu(true)} onSearch={() => setSearch(true)} />
+          <main id="main" tabIndex={-1} className={cn('relative z-10 pt-16 outline-none lg:pl-64', !chat && 'pb-24 lg:pb-8')}>
+            <div className={cn('mx-auto w-full', chat ? 'max-w-6xl lg:px-6 lg:py-5' : 'max-w-6xl px-4 py-5 sm:px-6', side && 'xl:grid xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-7')}>
+              <div className={cn('min-w-0', side && 'mx-auto w-full max-w-2xl')}>{pages}</div>
+              {side && <div className="hidden xl:block"><div className="scrollbar-hide sticky top-[5.25rem] max-h-[calc(100dvh-6rem)] overflow-y-auto pb-4"><RightSidebar /></div></div>}
+            </div>
+          </main>
+          <BottomNav onMenu={() => setMenu(true)} />
+          {search && <SearchPalette onClose={() => setSearch(false)} />}
+          {user && !chat && <LiveRefresh />}
+        </>
+      )}
+      {offline && <div role="status" className="fixed inset-x-0 bottom-20 z-[80] mx-auto flex w-fit items-center gap-2 rounded-full border border-umurage-border bg-umurage-card px-4 py-2 text-sm shadow-lift lg:bottom-5"><WifiOff size={15} className="text-umurage-gold" /> No connection to the server</div>}
       <AuthModal />
-      <Toaster
-        position="bottom-right"
-        toastOptions={{
-          style: {
-            background: '#1a110a',
-            border: '1px solid #2d1e13',
-            color: '#f2e6d8',
-          },
-        }}
-      />
+      <Toaster theme={shown} position="top-center" offset={76} toastOptions={{ style: { background: 'rgb(var(--card))', border: '1px solid rgb(var(--line))', color: 'rgb(var(--ink))', borderRadius: 14 } }} />
     </div>
   );
 };
 
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0e0906]">
-        <Loader2 size={28} className="text-[#d4a24c] animate-spin" />
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return <>{children}</>;
+const Move: React.FC<{ to: string }> = ({ to }) => { const { search } = useLocation(); return <Navigate to={to + search} replace />; };
+/** After signing in, carry on to the page that was asked for. */
+const GoOn = () => { const { state } = useLocation(); const to = (state as any)?.from; return <Navigate to={typeof to === 'string' && to.startsWith('/') ? to : '/'} replace />; };
+const NeedsUser: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, loading, offline } = useAuth(); const { pathname, search } = useLocation();
+  if (loading || (offline && !user)) return <PageSkeleton />;
+  return user ? <>{children}</> : <Navigate to="/login" replace state={{ from: pathname + search }} />;
 };
 
-const App: React.FC = () => {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <RealtimeInitializer />
-      <LanguageProvider>
-        <AuthProvider>
-          <BrowserRouter>
-            <AppLayout>
-              <Routes>
-                <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
-                <Route path="/library" element={<ProtectedRoute><Library /></ProtectedRoute>} />
-                <Route path="/stories" element={<ProtectedRoute><StoriesPage /></ProtectedRoute>} />
-                <Route path="/oral-history" element={<ProtectedRoute><OralHistory /></ProtectedRoute>} />
-                <Route path="/cultural-map" element={<ProtectedRoute><CulturalMap /></ProtectedRoute>} />
-                <Route path="/discussions" element={<ProtectedRoute><Discussions /></ProtectedRoute>} />
-                <Route path="/cultural-events" element={<ProtectedRoute><CulturalEvents /></ProtectedRoute>} />
-                <Route path="/marketplace" element={<ProtectedRoute><Marketplace /></ProtectedRoute>} />
-                <Route path="/courses" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
-                <Route path="/my-heritage" element={<ProtectedRoute><MyHeritage /></ProtectedRoute>} />
-                <Route path="/ai-guide" element={<ProtectedRoute><AIGuide /></ProtectedRoute>} />
-                <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-                <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-                <Route path="/upload" element={<ProtectedRoute><Upload /></ProtectedRoute>} />
-                <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
-                <Route path="/heritage-archive" element={<ProtectedRoute><HeritageArchive /></ProtectedRoute>} />
-                <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
-                <Route path="/post/:id" element={<ProtectedRoute><PostDetail /></ProtectedRoute>} />
-                <Route path="/verification" element={<Verification />} />
-                <Route path="/register" element={<Register />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/forgot-password" element={<ForgotPassword />} />
-                <Route path="/reset-password" element={<ResetPassword />} />
-                <Route path="/profile/edit" element={<EditProfile />} />
-                <Route path="/profile/followers" element={<FollowersList />} />
-                <Route path="/profile/following" element={<FollowingList />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </AppLayout>
-          </BrowserRouter>
-        </AuthProvider>
-      </LanguageProvider>
-    </QueryClientProvider>
-  );
-};
-
+const App = () => (
+  <QueryClientProvider client={queryClient}><LanguageProvider><AuthProvider>
+    <BrowserRouter basename={BASE === '/' ? undefined : BASE.replace(/\/$/, '')} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><Shell /></BrowserRouter>
+  </AuthProvider></LanguageProvider></QueryClientProvider>
+);
 export default App;

@@ -10,6 +10,12 @@ interface LanguageContextType {
 
 const translations: Record<LangCode, Record<string, string>> = {
   en: {
+    'nav.discover': 'Discover',
+    'nav.community': 'Community',
+    'nav.you': 'You',
+    'nav.more': 'More',
+    'nav.review': 'Review',
+    'nav.search': 'Search',
     // Navigation
     'nav.home': 'Home',
     'nav.library': 'Library',
@@ -120,10 +126,25 @@ const translations: Record<LangCode, Record<string, string>> = {
   },
 
   rw: {
+    'nav.discover': 'Shakisha',
+    'nav.community': 'Umuryango',
+    'nav.you': 'Wowe',
+    'nav.more': 'Ibindi',
+    'nav.review': 'Gusuzuma',
+    'nav.search': 'Shakisha',
+    'map.allCategories': 'Ibyiciro byose',
+    'map.catMuseum': 'Ingoro ndangamurage',
+    'map.catHeritageSite': 'Ahantu h\'umurage',
+    'map.catHistoricalSite': 'Ahantu h\'amateka',
+    'map.catCulturalInstitution': 'Ikigo cy\'umuco',
+    'map.catCulturalLandscape': 'Ahantu nyaburanga h\'umuco',
+    'map.catOther': 'Ibindi',
+    'map.clearSearch': 'Siba ishakisha',
+    'map.searchResults': 'Ibyabonetse',
     // Navigation
     'nav.home': 'Ahabanza',
     'nav.library': 'Isomero',
-    'nav.stories': 'Inkuru z\'Iminota 24',
+    'nav.stories': 'Inkuru z\'Amasaha 24',
     'nav.oral': 'Ubuhamya bw\'Inararibonye',
     'nav.map': 'Ikarita y\'Umuco',
     'nav.discussions': 'Ibiganiro',
@@ -219,6 +240,21 @@ const translations: Record<LangCode, Record<string, string>> = {
   },
 
   fr: {
+    'nav.discover': 'Découvrir',
+    'nav.community': 'Communauté',
+    'nav.you': 'Vous',
+    'nav.more': 'Plus',
+    'nav.review': 'Vérifier',
+    'nav.search': 'Rechercher',
+    'map.allCategories': 'Toutes les catégories',
+    'map.catMuseum': 'Musée',
+    'map.catHeritageSite': 'Site patrimonial',
+    'map.catHistoricalSite': 'Site historique',
+    'map.catCulturalInstitution': 'Institution culturelle',
+    'map.catCulturalLandscape': 'Paysage culturel',
+    'map.catOther': 'Autre',
+    'map.clearSearch': 'Effacer la recherche',
+    'map.searchResults': 'Résultats',
     // Navigation
     'nav.home': 'Accueil',
     'nav.library': 'Bibliothèque',
@@ -318,6 +354,21 @@ const translations: Record<LangCode, Record<string, string>> = {
   },
 
   sw: {
+    'nav.discover': 'Gundua',
+    'nav.community': 'Jamii',
+    'nav.you': 'Wewe',
+    'nav.more': 'Zaidi',
+    'nav.review': 'Ukaguzi',
+    'nav.search': 'Tafuta',
+    'map.allCategories': 'Aina zote',
+    'map.catMuseum': 'Makumbusho',
+    'map.catHeritageSite': 'Eneo la urithi',
+    'map.catHistoricalSite': 'Eneo la kihistoria',
+    'map.catCulturalInstitution': 'Taasisi ya utamaduni',
+    'map.catCulturalLandscape': 'Mandhari ya kitamaduni',
+    'map.catOther': 'Nyingine',
+    'map.clearSearch': 'Futa utafutaji',
+    'map.searchResults': 'Matokeo',
     // Navigation
     'nav.home': 'Nyumbani',
     'nav.library': 'Maktaba',

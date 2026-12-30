@@ -1,76 +1,30 @@
-import { CulturalSound } from '@/data/culturalSounds';
-import { RwandanCulturalMusic } from '@/data/rwandaCulturalMusic';
+import type { RwandanCulturalMusic } from '@/data/rwandaCulturalMusic';
+import { BASE, mediaUrl } from './api';
 
-export interface SoundMeta {
-  id?: string;
-  title: string;
-  artist: string;
-  url: string;
-  muteOriginalAudio?: boolean;
-}
+/** Music attached to a post (kept in its tags) or a story (kept in its caption). */
+export interface SoundMeta { id?: string; title: string; artist: string; url: string; muteOriginalAudio?: boolean }
 
-export function formatSoundMetaTag(sound: CulturalSound | RwandanCulturalMusic | SoundMeta, muteOriginalAudio: boolean = false): string {
-  const audioUrl = (sound as RwandanCulturalMusic).audio_url || (sound as CulturalSound).audio_url || (sound as SoundMeta).url;
-  const meta: SoundMeta = {
-    id: sound.id,
-    title: sound.title,
-    artist: sound.artist,
-    url: audioUrl,
-    muteOriginalAudio,
-  };
-  return `__sound:${JSON.stringify(meta)}`;
-}
+const pack = (s: RwandanCulturalMusic, mute: boolean) => {
+  const u = s.audio_url || '';
+  return `__sound:${JSON.stringify({ id: s.id, title: s.title, artist: s.artist || '', url: u.startsWith(BASE + 'uploads/') ? u.slice(BASE.length) : u, muteOriginalAudio: mute })}`;
+};
+const unpack = (json: string): SoundMeta | null => {
+  try {
+    const s = JSON.parse(json);
+    if (typeof s?.url !== 'string' || !/^(https?:\/\/|uploads\/)/.test(s.url)) return null;
+    return { ...s, title: String(s.title || 'Music'), artist: String(s.artist || ''), url: mediaUrl(s.url) };
+  } catch { return null; }
+};
 
-export function extractSoundFromTags(tags: string[] | undefined): { sound: SoundMeta | null; cleanTags: string[] } {
-  if (!tags || tags.length === 0) return { sound: null, cleanTags: [] };
-  let sound: SoundMeta | null = null;
-  const cleanTags: string[] = [];
+export const formatSoundMetaTag = (s: RwandanCulturalMusic, mute = false) => pack(s, mute);
+export const formatStoryCaptionWithSound = (caption: string | null | undefined, s: RwandanCulturalMusic | null, mute = false) => [caption?.trim(), s && pack(s, mute)].filter(Boolean).join(' ');
 
-  for (const tag of tags) {
-    if (tag.startsWith('__sound:')) {
-      try {
-        const jsonStr = tag.replace('__sound:', '');
-        sound = JSON.parse(jsonStr);
-      } catch {
-        // Ignore JSON parse errors
-      }
-    } else {
-      cleanTags.push(tag);
-    }
-  }
-
+export function extractSoundFromTags(tags?: string[] | null): { sound: SoundMeta | null; cleanTags: string[] } {
+  let sound: SoundMeta | null = null; const cleanTags: string[] = [];
+  for (const t of tags || []) { if (typeof t !== 'string') continue; if (t.startsWith('__sound:')) sound = unpack(t.slice(8)); else cleanTags.push(t); }
   return { sound, cleanTags };
 }
-
-export function formatStoryCaptionWithSound(caption: string | undefined | null, sound: CulturalSound | RwandanCulturalMusic | SoundMeta | null, muteOriginalAudio: boolean = false): string {
-  const baseCaption = (caption || '').trim();
-  if (!sound) return baseCaption;
-
-  const audioUrl = (sound as RwandanCulturalMusic).audio_url || (sound as CulturalSound).audio_url || (sound as SoundMeta).url;
-  const meta: SoundMeta = {
-    id: sound.id,
-    title: sound.title,
-    artist: sound.artist,
-    url: audioUrl,
-    muteOriginalAudio,
-  };
-
-  return `${baseCaption} __sound:${JSON.stringify(meta)}`.trim();
-}
-
-export function extractSoundFromCaption(rawCaption: string | undefined | null): { cleanCaption: string; sound: SoundMeta | null } {
-  if (!rawCaption) return { cleanCaption: '', sound: null };
-
-  const match = rawCaption.match(/__sound:(\{.*\})/);
-  if (!match) return { cleanCaption: rawCaption, sound: null };
-
-  let sound: SoundMeta | null = null;
-  try {
-    sound = JSON.parse(match[1]);
-  } catch {
-    // Ignore JSON parse errors
-  }
-
-  const cleanCaption = rawCaption.replace(/__sound:\{.*\}/, '').trim();
-  return { cleanCaption, sound };
+export function extractSoundFromCaption(raw?: string | null): { cleanCaption: string; sound: SoundMeta | null } {
+  const m = raw?.match(/__sound:(\{.*\})/);
+  return m ? { cleanCaption: raw!.replace(m[0], '').trim(), sound: unpack(m[1]) } : { cleanCaption: raw || '', sound: null };
 }

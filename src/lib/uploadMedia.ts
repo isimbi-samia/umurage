@@ -1,218 +1,69 @@
-import { supabase } from '@/lib/supabase';
-import { FileCategory, getFileExtension } from './fileValidation';
+import { mediaUrl, sendFile } from './api';
+import type { FileCategory } from './fileValidation';
 
-export interface MediaProcessingResult {
-  file: File;
-  thumbnailBlob: Blob | null;
-  thumbnailUrl: string | null;
-  duration: string | null;
-  needsConversion: boolean;
-}
+export interface MediaProcessingResult { thumbnailBlob: Blob | null; thumbnailUrl: string | null; duration: string | null }
 
-export async function generateVideoThumbnail(file: File): Promise<{ blob: Blob | null; url: string }> {
-  return new Promise((resolve) => {
-    const video = document.createElement('video');
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    
-    const objectUrl = URL.createObjectURL(file);
-    video.src = objectUrl;
-    video.muted = true;
-    video.playsInline = true;
-    video.preload = 'metadata';
-    video.crossOrigin = 'anonymous';
+const late = <T,>(p: Promise<T>, ms: number, otherwise: T) => Promise.race([p, new Promise<T>(r => setTimeout(() => r(otherwise), ms))]);
 
-    const cleanup = () => {
-      URL.revokeObjectURL(objectUrl);
-      video.removeAttribute('src');
-      video.load();
+/** A still picture from a video, for its cover. Null when this browser can't open the video. */
+export function generateVideoThumbnail(file: File): Promise<Blob | null> {
+  const url = URL.createObjectURL(file);
+  const v = document.createElement('video');
+  const work = new Promise<Blob | null>(done => {
+    v.muted = true; v.playsInline = true; v.preload = 'auto';
+    v.onloadedmetadata = () => { v.currentTime = Math.min(2, (v.duration || 0) * 0.25); };
+    v.onseeked = () => {
+      try {
+        const k = Math.min(1, 1280 / (v.videoWidth || 1280)), c = document.createElement('canvas');
+        c.width = Math.round((v.videoWidth || 640) * k); c.height = Math.round((v.videoHeight || 360) * k);
+        c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height); c.toBlob(done, 'image/jpeg', 0.82);
+      } catch { done(null); }
     };
-
-    video.onloadedmetadata = () => {
-      canvas.width = video.videoWidth || 640;
-      canvas.height = video.videoHeight || 480;
-      video.currentTime = Math.min(2, video.duration * 0.25);
-    };
-
-    video.onseeked = () => {
-      if (ctx && canvas.width > 0 && canvas.height > 0) {
-        try {
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          canvas.toBlob(
-            (blob) => {
-              cleanup();
-              const url = blob ? URL.createObjectURL(blob) : null;
-              resolve({ blob, url });
-            },
-            'image/jpeg',
-            0.85
-          );
-        } catch {
-          cleanup();
-          resolve({ blob: null, url: null });
-        }
-      } else {
-        cleanup();
-        resolve({ blob: null, url: null });
-      }
-    };
-
-    video.onerror = () => {
-      cleanup();
-      resolve({ blob: null, url: null });
-    };
-
-    setTimeout(() => {
-      cleanup();
-      resolve({ blob: null, url: null });
-    }, 15000);
+    v.onerror = () => done(null); v.src = url;
   });
+  return late(work, 12000, null).finally(() => { v.removeAttribute('src'); URL.revokeObjectURL(url); });
 }
 
-export async function getVideoDuration(file: File): Promise<string | null> {
-  return new Promise((resolve) => {
-    const video = document.createElement('video');
-    const objectUrl = URL.createObjectURL(file);
-    video.src = objectUrl;
-    video.muted = true;
-    video.playsInline = true;
-    video.preload = 'metadata';
-
-    video.onloadedmetadata = () => {
-      const dur = video.duration;
-      URL.revokeObjectURL(objectUrl);
-      video.removeAttribute('src');
-      video.load();
-      
-      if (dur && dur !== Infinity) {
-        const mins = Math.floor(dur / 60);
-        const secs = Math.floor(dur % 60);
-        resolve(`${mins}:${secs.toString().padStart(2, '0')}`);
-      } else {
-        resolve(null);
-      }
-    };
-
-    video.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      resolve(null);
-    };
-
-    setTimeout(() => {
-      URL.revokeObjectURL(objectUrl);
-      resolve(null);
-    }, 10000);
+/** How long a video or sound is, as "3:07". */
+export function getMediaDuration(file: Blob, kind: 'video' | 'audio'): Promise<string | null> {
+  const url = URL.createObjectURL(file), el = document.createElement(kind);
+  const work = new Promise<string | null>(done => {
+    el.preload = 'metadata'; el.onerror = () => done(null);
+    el.onloadedmetadata = () => { const d = el.duration; done(d && isFinite(d) ? `${Math.floor(d / 60)}:${String(Math.floor(d % 60)).padStart(2, '0')}` : null); };
+    el.src = url;
   });
-}
-
-export function formatFileSize(bytes: number): string {
-  if (bytes === 0) return '0 Bytes';
-  const k = 1024;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-}
-
-export function getFileCategoryFromType(type: string): FileCategory | null {
-  if (type.startsWith('video/')) return 'video';
-  if (type.startsWith('audio/')) return 'audio';
-  if (type.startsWith('image/')) return 'image';
-  if (type.includes('pdf') || type.includes('document') || type.includes('text') || type.includes('spreadsheet') || type.includes('presentation') || type.includes('epub')) {
-    return 'document';
-  }
-  return null;
-}
-
-export function getStorageBucketForCategory(category: FileCategory | string | null | undefined): string {
-  switch (category) {
-    case 'image':
-      return 'images';
-    case 'video':
-      return 'videos';
-    case 'audio':
-      return 'audio';
-    case 'book':
-      return 'books';
-    case 'document':
-    case 'article':
-      return 'documents';
-    case 'story':
-      return 'stories';
-    default:
-      return 'documents';
-  }
-}
-
-export async function uploadMediaToStorage(
-  file: File,
-  category: FileCategory | string,
-  userId: string,
-  folder: string,
-  onProgress?: (pct: number) => void,
-): Promise<{ url: string; bucket: string }> {
-  const ext = getFileExtension(file.name) || 'bin';
-  const safeFolder = folder.replace(/\/+/g, '/').replace(/^\//, '').replace(/\/$/, '');
-  const path = `${userId}/${safeFolder}/${Date.now()}.${ext}`;
-  const buckets = [getStorageBucketForCategory(category), 'umurage-media'];
-
-  let lastError: Error | null = null;
-
-  for (const bucket of buckets) {
-    const { error } = await supabase.storage.from(bucket).upload(path, file, {
-      upsert: false,
-      contentType: file.type || 'application/octet-stream',
-    });
-
-    if (!error) {
-      onProgress?.(100);
-      const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-      return { url: data.publicUrl, bucket };
-    }
-
-    const message = error.message || '';
-    if (!/(bucket|not found|does not exist)/i.test(message)) {
-      throw error;
-    }
-    lastError = error;
-  }
-
-  throw lastError ?? new Error('Unable to upload file to storage');
+  return late(work, 8000, null).finally(() => URL.revokeObjectURL(url));
 }
 
 export async function processMediaFile(file: File, category: FileCategory): Promise<MediaProcessingResult> {
-  let thumbnailBlob: Blob | null = null;
-  let thumbnailUrl: string | null = null;
-  let duration: string | null = null;
-  let needsConversion = false;
+  const kind = file.type.startsWith('video/') || category === 'video' ? 'video' : category === 'audio' ? 'audio' : null;
+  const [thumb, duration] = await Promise.all([kind === 'video' ? generateVideoThumbnail(file) : null, kind ? getMediaDuration(file, kind) : null]);
+  return { thumbnailBlob: thumb, thumbnailUrl: thumb ? URL.createObjectURL(thumb) : null, duration };
+}
 
-  if (category === 'video') {
-    const thumbResult = await generateVideoThumbnail(file);
-    thumbnailBlob = thumbResult.blob;
-    thumbnailUrl = thumbResult.url;
-    
-    duration = await getVideoDuration(file);
-    
-    const ext = getFileExtension(file.name);
-    if (ext !== 'mp4' && ext !== 'webm') {
-      needsConversion = true;
-    }
-  } else if (category === 'image') {
-    const ext = getFileExtension(file.name);
-    if (!['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext)) {
-      needsConversion = true;
-    }
-  } else if (category === 'audio') {
-    const ext = getFileExtension(file.name);
-    if (!['mp3', 'wav', 'ogg', 'm4a', 'flac'].includes(ext)) {
-      needsConversion = true;
-    }
-  }
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} bytes`;
+  if (bytes < 1048576) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1048576).toFixed(bytes < 10485760 ? 1 : 0)} MB`;
+}
 
-  return {
-    file,
-    thumbnailBlob,
-    thumbnailUrl,
-    duration,
-    needsConversion,
-  };
+/** Make large photos smaller before sending: a phone photo of 6 MB becomes about 300 KB and looks the same on the page. */
+export async function shrinkPicture(file: File, max = 1920): Promise<File> {
+  if (!/^image\/(jpeg|png|webp|bmp)$/.test(file.type) || file.size < 350 * 1024 || typeof createImageBitmap === 'undefined') return file;
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' } as ImageBitmapOptions);
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+    const type = file.type === 'image/jpeg' || file.type === 'image/bmp' ? 'image/jpeg' : 'image/webp';   // webp keeps see-through parts
+    const blob = await new Promise<Blob | null>(r => c.toBlob(r, type, 0.84));
+    if (!blob || blob.type !== type || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.\w+$/, '') + (type === 'image/jpeg' ? '.jpg' : '.webp'), { type });
+  } catch { return file; }
+}
+
+/** Save a file and get the address to keep with a post, profile or message. */
+export async function uploadFile(file: File, onProgress?: (pct: number) => void): Promise<string> {
+  const f = file.type.startsWith('image/') ? await shrinkPicture(file) : file;
+  return mediaUrl((await sendFile(f, f.name || 'file', onProgress)).path);
 }

@@ -1,350 +1,73 @@
-import React, { useState } from 'react';
-import { Heart, Loader2, Star, Store, PlusCircle, Search, ShoppingBag } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
-import { useLanguage } from '@/contexts/LanguageContext';
+import React, { useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Clock, Heart, MapPin, MessageCircle, Pencil, Plus, SearchX, Share2, ShoppingBag, Store, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/lib/supabase';
-import { SellerOnboardingModal } from '@/components/features/SellerOnboardingModal';
-import { AddProductModal } from '@/components/features/AddProductModal';
-import { CheckoutModal } from '@/components/features/CheckoutModal';
-import { MarketplaceProduct } from '@/types';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { keepWishes, Product, readWishes, useMyShop, useProducts } from '@/hooks/useMarket';
+import { startChat } from '@/hooks/useMessages';
+import { db } from '@/lib/db';
+import { money, share } from '@/lib/format';
+import { Tabs } from '@/components/common/Glide';
+import SearchBox from '@/components/common/SearchBox';
+import { Buy, EditProduct, OpenShop, Pic } from '@/components/market/Forms';
+import Orders from '@/components/market/Orders';
+import { CardSkeleton, Confirm, EmptyState, ErrorState, Modal, PageHeader, Repeat } from '@/components/common/Page';
+import { cn } from '@/lib/utils';
 
-const CATEGORIES = ['All', 'Craft', 'Imigongo', 'Attire', 'Music', 'Books'];
-
-export const Marketplace: React.FC = () => {
-  const { t } = useLanguage();
-  const { isAuthenticated, user, openAuth } = useAuth();
-
-  const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
-  const [wishlist, setWishlist] = useState<Set<string>>(new Set());
-
-  // Modals
-  const [isSellerModalOpen, setIsSellerModalOpen] = useState(false);
-  const [isAddProductOpen, setIsAddProductOpen] = useState(false);
-  const [selectedProductForBuy, setSelectedProductForBuy] = useState<MarketplaceProduct | null>(null);
-
-  // Check if current user is an approved seller
-  const { data: sellerProfile, refetch: refetchSeller } = useQuery({
-    queryKey: ['seller-profile', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return null;
-      const { data, error } = await supabase
-        .from('sellers')
-        .select('*')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      if (error && error.code !== 'PGRST116') {
-        console.warn('Error fetching seller profile:', error);
-      }
-      return data;
-    },
-    enabled: !!user?.id,
-  });
-
-  // Query marketplace products
-  const { data: products = [], isLoading, isError, refetch: refetchProducts } = useQuery({
-    queryKey: ['marketplace-products', selectedCategory],
-    queryFn: async () => {
-      let query = supabase
-        .from('marketplace_products')
-        .select(`
-          id,
-          title,
-          name,
-          description,
-          price,
-          currency,
-          category,
-          image_url,
-          is_featured,
-          stock_count,
-          rating,
-          review_count,
-          seller_id,
-          created_at
-        `)
-        .order('created_at', { ascending: false });
-
-      if (selectedCategory !== 'All') {
-        query = query.ilike('category', selectedCategory);
-      }
-
-      const { data, error } = await query;
-      if (error && error.code !== 'PGRST116') {
-        console.warn('Error fetching marketplace products:', error);
-      }
-
-      const rawItems = data || [];
-      const sellerIds = [...new Set(rawItems.map((p: any) => p.seller_id).filter(Boolean))];
-      const sellerMap = new Map<string, any>();
-
-      if (sellerIds.length > 0) {
-        const { data: shops } = await supabase
-          .from('public_sellers')
-          .select('user_id, business_name, district, city')
-          .in('user_id', sellerIds);
-        const shopMap = new Map<string, any>();
-        (shops || []).forEach((s: any) => shopMap.set(s.user_id, s));
-
-        const { data: profiles } = await supabase
-          .from('public_profiles')
-          .select('id, username, avatar_url, verified')
-          .in('id', sellerIds);
-        (profiles || []).forEach((pr: any) => {
-          const shop = shopMap.get(pr.id);
-          sellerMap.set(pr.id, {
-            ...pr,
-            username: shop?.business_name || pr.username || 'Rwandan Cultural Artisan',
-          });
-        });
-      }
-
-      const mapped = rawItems.map((p: any) => ({
-        id: p.id,
-        title: p.title || p.name || 'Made-in-Rwanda Product',
-        name: p.title || p.name || 'Made-in-Rwanda Product',
-        description: p.description || '',
-        price: p.price ?? 0,
-        currency: p.currency || 'RWF',
-        category: p.category || 'Craft',
-        image_url: p.image_url || '',
-        is_featured: p.is_featured ?? false,
-        rating: p.rating ?? 0,
-        review_count: p.review_count ?? 0,
-        stock_count: p.stock_count ?? 0,
-        seller_id: p.seller_id,
-        seller: sellerMap.get(p.seller_id) || { username: 'Rwandan Cultural Artisan' },
-      }));
-
-      return mapped as MarketplaceProduct[];
-    },
-    staleTime: 30000,
-  });
-
-  const toggleWishlist = (id: string) => {
-    if (!isAuthenticated) { openAuth('login'); return; }
-    setWishlist(prev => {
-      const n = new Set(prev);
-      if (n.has(id)) n.delete(id); else n.add(id);
-      return n;
-    });
-  };
-
-  const filteredProducts = products.filter((p) => {
-    const matchSearch =
-      !search ||
-      p.title.toLowerCase().includes(search.toLowerCase()) ||
-      p.description.toLowerCase().includes(search.toLowerCase());
-    return matchSearch;
-  });
-
-  const formatPrice = (value: number, currency: string) => {
-    if (!Number.isFinite(value)) return `${currency} 0`;
-    return `${currency} ${value.toLocaleString()}`;
-  };
-
-  const handleBuyClick = (product: MarketplaceProduct) => {
-    if (!isAuthenticated) {
-      openAuth('login');
-      return;
-    }
-    setSelectedProductForBuy(product);
-  };
-
+type View = 'shop' | 'saved' | 'orders' | 'mine';
+const Marketplace: React.FC = () => {
+  const { t } = useLanguage(); const { user } = useAuth(); const go = useNavigate(); const qc = useQueryClient(); const [params, setParams] = useSearchParams();
+  const view = (['saved', 'orders', 'mine'].includes(params.get('view') || '') ? params.get('view') : 'shop') as View, id = params.get('product'); const here: Record<string, string> = view === 'shop' ? {} : { view };
+  const { data = [], isLoading, error, refetch } = useProducts(); const shop = useMyShop(); const seller = shop.data?.status === 'approved'; const p = id ? data.find(x => x.id === id) : undefined;
+  const [find, setFind] = useState(''), [kind, setKind] = useState('All'), [sort, setSort] = useState('new'), [wish, setWish] = useState(readWishes);
+  const [buy, setBuy] = useState<Product | null>(null), [open, setOpen] = useState(false), [edit, setEdit] = useState<Product | 'new' | null>(null), [ask, setAsk] = useState<Product | null>(null);
+  const flip = (x: string) => setWish(w => { const n = w.includes(x) ? w.filter(i => i !== x) : [...w, x]; keepWishes(n); return n; });
+  const del = useMutation({ mutationFn: async (x: string) => { const { error } = await db.from('marketplace_products').delete().eq('id', x); if (error) throw new Error(error.message); }, onSuccess: () => { qc.invalidateQueries({ queryKey: ['products'] }); setAsk(null); toast.success('Product removed.'); }, onError: (e: Error) => toast.error(e.message) });
+  const kinds = useMemo(() => ['All', ...new Set(data.map(x => x.category))], [data]); const x = find.toLowerCase(), narrowed = !!x || kind !== 'All';
+  const list = data.filter(i => (view === 'mine' ? i.seller_id === user!.id : view === 'saved' ? wish.includes(i.id) : true) && (kind === 'All' || i.category === kind) && (!x || [i.title, i.description, i.category, i.shop?.business_name].some(v => v?.toLowerCase().includes(x)))).sort((a, b) => (sort === 'low' ? a.price - b.price : sort === 'high' ? b.price - a.price : 0));
+  const heart = (i: Product, cls = '') => <button aria-pressed={wish.includes(i.id)} aria-label={wish.includes(i.id) ? 'Remove from saved' : 'Save for later'} onClick={() => flip(i.id)} className={cn('flex h-10 w-10 items-center justify-center rounded-full transition active:scale-90', cls)}><Heart size={18} fill={wish.includes(i.id) ? 'currentColor' : 'none'} /></button>;
+  const ask1 = async (to: string) => { try { go(`/messages?chat=${await startChat(to)}`); } catch (e) { toast.error((e as Error).message); } };
   return (
     <div className="animate-fade-in">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
-        <div>
-          <h1 className="font-cinzel text-3xl text-umurage-gold font-bold mb-2">{t('marketplace.title')}</h1>
-          <p className="text-umurage-muted text-base">
-            Authentic Made-in-Rwanda marketplace — support verified cultural artisans, Imigongo painters, and traditional weavers.
-          </p>
+      <PageHeader icon={<ShoppingBag size={24} />} title={t('nav.marketplace')} text="Baskets, imigongo, instruments and more, from the people who make them."
+        actions={seller ? <button className="btn-gold" onClick={() => setEdit('new')}><Plus size={17} /> Add a product</button> : !shop.data && !shop.isLoading ? <button className="btn-outline-gold" onClick={() => setOpen(true)}><Store size={17} /> Open a shop</button> : undefined} />
+      {shop.data?.status === 'pending' && <p className="mb-4 flex items-center gap-2.5 rounded-2xl border border-umurage-gold/30 bg-umurage-gold/10 px-4 py-3 text-sm"><Clock size={16} className="flex-shrink-0 text-umurage-gold" /> {shop.data.business_name} is waiting to be checked. You'll get a notification.</p>}
+      {shop.data?.status === 'rejected' && <p className="mb-4 rounded-2xl border border-umurage-border bg-umurage-surface px-4 py-3 text-sm text-umurage-muted">{shop.data.business_name} wasn't approved. The reason is in your notifications.</p>}
+      <Tabs<View> label="Show" value={view} onChange={v => setParams(v === 'shop' ? {} : { view: v })} className="mb-4" items={[{ key: 'shop', label: 'Shop' }, { key: 'saved', label: 'Saved', count: data.filter(i => wish.includes(i.id)).length }, { key: 'orders', label: 'Orders' }, ...(seller ? [{ key: 'mine' as const, label: 'My products' }] : [])]} />
+      {view === 'orders' ? <Orders key={String(seller)} selling={seller} /> : <>
+        <div className="mb-5 space-y-3">
+          <div className="flex flex-col gap-3 sm:flex-row"><SearchBox value={find} onChange={setFind} label="Search the marketplace" className="flex-1" wait={120} /><select aria-label="Order" value={sort} onChange={e => setSort(e.target.value)} className="field cursor-pointer sm:!w-48"><option value="new">Newest first</option><option value="low">Lowest price</option><option value="high">Highest price</option></select></div>
+          {kinds.length > 2 && <Tabs label="Kind" value={kind} onChange={setKind} size="sm" items={kinds.map(k => ({ key: k, label: k }))} />}
         </div>
-
-        <div className="flex gap-2">
-          {sellerProfile ? (
-            sellerProfile.status === 'approved' ? (
-              <button
-                onClick={() => setIsAddProductOpen(true)}
-                className="btn-gold text-xs px-4 py-2.5 flex items-center gap-1.5 font-bold shadow-md"
-              >
-                <PlusCircle size={16} /> {t('marketplace.listProduct')}
-              </button>
-            ) : (
-              <button
-                disabled
-                className="bg-amber-900/20 border border-amber-700/40 text-amber-300 text-xs px-4 py-2.5 flex items-center gap-1.5 font-semibold cursor-not-allowed opacity-80"
-                title="Seller application is pending admin review."
-              >
-                <Store size={16} /> Seller Pending Review
-              </button>
-            )
-          ) : (
-            <button
-              onClick={() => isAuthenticated ? setIsSellerModalOpen(true) : openAuth('login')}
-              className="btn-outline-gold text-xs px-4 py-2.5 flex items-center gap-1.5 font-bold"
-            >
-              <Store size={16} /> {t('marketplace.startSelling')}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Category & Search Filter Bar */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-6">
-        <div className="relative flex-1">
-          <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-umurage-subtle" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search Agaseke baskets, Imigongo art, traditional attire..."
-            className="w-full bg-umurage-card border border-umurage-border rounded-xl pl-11 pr-4 py-3 text-sm text-umurage-cream placeholder-umurage-subtle focus:outline-none focus:border-umurage-gold/50"
-          />
-        </div>
-
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className={`px-4 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap border transition-all ${
-                selectedCategory === cat
-                  ? 'bg-umurage-gold text-umurage-bg border-umurage-gold font-bold shadow-sm'
-                  : 'bg-umurage-card border-umurage-border text-umurage-muted hover:border-umurage-gold/40 hover:text-umurage-cream'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {isLoading ? (
-        <div className="flex items-center justify-center py-20 text-umurage-muted">
-          <Loader2 size={24} className="mr-3 animate-spin text-umurage-gold" />
-          Loading Made-in-Rwanda listings…
-        </div>
-      ) : isError ? (
-        <div className="umurage-card rounded-2xl p-8 text-center text-umurage-muted border border-umurage-border">
-          Marketplace listings are temporarily unavailable. Please try again shortly.
-        </div>
-      ) : filteredProducts.length === 0 ? (
-        <div className="umurage-card rounded-2xl p-12 text-center border border-dashed border-umurage-border">
-          <ShoppingBag size={40} className="text-umurage-gold/30 mx-auto mb-3" />
-          <h3 className="text-umurage-cream font-semibold text-lg mb-1">
-            {search || selectedCategory !== 'All' ? `No products match filter` : t('marketplace.emptyTitle')}
-          </h3>
-          <p className="text-umurage-muted text-sm mb-5 max-w-md mx-auto">
-            {search || selectedCategory !== 'All' ? `Try broadening your search criteria or clearing filters.` : t('marketplace.emptySubtitle')}
-          </p>
-          {sellerProfile ? (
-            sellerProfile.status === 'approved' ? (
-              <button onClick={() => setIsAddProductOpen(true)} className="btn-gold text-xs px-5 py-2.5 font-bold">
-                + {t('marketplace.listProduct')}
-              </button>
-            ) : (
-              <span className="text-amber-400 text-xs font-medium">Your seller application is under review.</span>
-            )
-          ) : (
-            <button onClick={() => isAuthenticated ? setIsSellerModalOpen(true) : openAuth('login')} className="btn-gold text-xs px-5 py-2.5 font-bold">
-              {t('marketplace.startSelling')}
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredProducts.map((product) => (
-            <div key={product.id} className="umurage-card rounded-2xl overflow-hidden group cursor-pointer border border-umurage-border flex flex-col justify-between">
-              <div>
-                <div className="relative h-48 overflow-hidden bg-umurage-surface/50 flex items-center justify-center">
-                  {product.image_url ? (
-                    <img
-                      src={product.image_url}
-                      alt={product.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  ) : (
-                    <div className="text-center p-4">
-                      <ShoppingBag size={32} className="text-umurage-gold/30 mx-auto mb-2" />
-                      <span className="text-umurage-subtle text-xs">Cultural Item</span>
-                    </div>
-                  )}
-                  {product.is_featured && (
-                    <span className="absolute top-3 left-3 bg-umurage-gold text-umurage-bg text-[10px] font-bold px-2 py-1 rounded-lg shadow-sm">
-                      Made-in-Rwanda
-                    </span>
-                  )}
-                  <button
-                    onClick={(e) => { e.stopPropagation(); toggleWishlist(product.id); }}
-                    className="absolute top-3 right-3 w-8 h-8 rounded-full bg-umurage-bg/70 flex items-center justify-center hover:bg-umurage-bg transition-colors"
-                  >
-                    <Heart size={14} className={wishlist.has(product.id) ? 'text-red-400 fill-current' : 'text-umurage-muted'} />
-                  </button>
-                </div>
-
-                <div className="p-4">
-                  <span className="text-umurage-subtle text-[10px] font-semibold uppercase tracking-wider">{product.category}</span>
-                  <h3 className="text-umurage-cream font-semibold text-sm leading-snug mt-1 mb-1 group-hover:text-umurage-gold transition-colors line-clamp-1">
-                    {product.title}
-                  </h3>
-                  <p className="text-umurage-muted text-xs line-clamp-2 mb-3 leading-relaxed">{product.description}</p>
-                  <p className="text-umurage-subtle text-[11px] mb-3">Artisan: {product.seller?.username || 'Rwandan Cultural Artisan'}</p>
-                </div>
-              </div>
-
-              <div className="p-4 pt-0 flex items-center justify-between border-t border-umurage-border/40 mt-auto">
-                <div>
-                  {(product.review_count || 0) > 0 ? (
-                    <div className="flex items-center gap-1 mb-0.5">
-                      {[...Array(5)].map((_, i) => (
-                        <Star key={i} size={10} className={i < Math.floor(product.rating || 0) ? 'text-umurage-gold fill-current' : 'text-umurage-border'} />
-                      ))}
-                      <span className="text-umurage-subtle text-[10px] ml-0.5">({product.review_count})</span>
-                    </div>
-                  ) : null}
-                  <p className="text-umurage-gold font-bold text-base">{formatPrice(product.price, product.currency)}</p>
-                </div>
-                <button
-                  onClick={() => handleBuyClick(product)}
-                  className="btn-gold text-xs py-2 px-4 font-bold shadow-md"
-                >
-                  Buy Now
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Seller Registration Modal */}
-      <SellerOnboardingModal
-        isOpen={isSellerModalOpen}
-        onClose={() => setIsSellerModalOpen(false)}
-        onSuccess={() => refetchSeller()}
-      />
-
-      {/* Add Product Modal */}
-      <AddProductModal
-        isOpen={isAddProductOpen}
-        onClose={() => setIsAddProductOpen(false)}
-        onSuccess={() => refetchProducts()}
-      />
-
-      {/* Checkout Modal */}
-      {selectedProductForBuy && (
-        <CheckoutModal
-          isOpen={!!selectedProductForBuy}
-          onClose={() => setSelectedProductForBuy(null)}
-          product={selectedProductForBuy}
-          onSuccess={() => refetchProducts()}
-        />
-      )}
+        {isLoading ? <Repeat n={8} className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"><CardSkeleton /></Repeat> : error ? <ErrorState error={error} onRetry={refetch} />
+          : !list.length ? <EmptyState icon={narrowed ? <SearchX size={24} /> : view === 'saved' ? <Heart size={24} /> : <ShoppingBag size={24} />} title={narrowed ? 'Nothing matches' : view === 'saved' ? 'Nothing saved yet' : view === 'mine' ? 'Your shop is empty' : 'Nothing is for sale yet'} text={view === 'shop' && !narrowed && !seller ? 'Do you make baskets, imigongo or clothes? Open the first shop.' : undefined}
+            action={narrowed ? <button className="btn-outline-gold" onClick={() => { setFind(''); setKind('All'); }}>Show everything</button> : seller && view !== 'saved' ? <button className="btn-gold" onClick={() => setEdit('new')}>Add a product</button> : undefined} />
+            : <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">{list.map(i => (
+              <article key={i.id} className="umurage-card card-link group relative flex animate-fade-in flex-col overflow-hidden">
+                <Link to={`/marketplace?${new URLSearchParams({ ...here, product: i.id })}`} className="flex flex-1 flex-col"><Pic src={i.image_url} className="aspect-square" />
+                  <span className="flex flex-1 flex-col p-3"><span className="line-clamp-2 text-sm font-semibold leading-snug group-hover:text-umurage-gold">{i.title}</span><span className="mt-0.5 truncate text-xs text-umurage-subtle">{i.shop?.business_name}</span><span className="mt-auto pt-2 font-bold text-umurage-gold">{money(i.price, i.currency)}</span>{i.stock_count < 1 ? <span className="text-xs text-red-400">Sold out</span> : i.stock_count < 4 && <span className="text-xs text-umurage-muted">Only {i.stock_count} left</span>}</span></Link>
+                {view === 'mine' ? <span className="flex border-t border-umurage-border p-1"><button className="btn-quiet flex-1 !px-2 text-xs" onClick={() => setEdit(i)}><Pencil size={14} /> Edit</button><button className="btn-icon hover:!text-red-400" aria-label={`Remove ${i.title}`} onClick={() => setAsk(i)}><Trash2 size={15} /></button></span> : heart(i, 'absolute right-2 top-2 bg-black/45 text-white')}
+              </article>))}</div>}
+      </>}
+      {id && !isLoading && !error && !buy && !edit && (p ? (
+        <Modal wide onClose={() => setParams(here)}>
+          <div className="grid gap-5 sm:grid-cols-2"><Pic src={p.image_url} alt={p.title} className="aspect-square rounded-2xl" />
+            <div className="flex flex-col"><span className="type-badge w-fit">{p.category}</span><h2 className="mt-2 text-2xl font-bold leading-tight">{p.title}</h2><p className="mt-1 text-xl font-bold text-umurage-gold">{money(p.price, p.currency)}</p>
+              <Link to={`/profile?user=${p.seller_id}`} className="mt-3 flex items-center gap-2 text-sm hover:text-umurage-gold"><Store size={16} /> {p.shop?.business_name || 'The seller'}</Link>
+              {p.shop && (p.shop.city || p.shop.district) && <p className="mt-1 flex items-center gap-2 text-sm text-umurage-muted"><MapPin size={16} /> {[...new Set([p.shop.city, p.shop.district].filter(Boolean))].join(', ')}</p>}
+              {p.description && <p className="mt-4 whitespace-pre-line break-words text-sm leading-relaxed text-umurage-muted">{p.description}</p>}
+              <div className="mt-auto pt-6">
+                {p.seller_id === user!.id ? <button className="btn-outline-gold w-full" onClick={() => setEdit(p)}><Pencil size={16} /> Edit</button> : <><button className="btn-gold w-full !min-h-[46px]" disabled={p.stock_count < 1} onClick={() => setBuy(p)}>{p.stock_count < 1 ? 'Sold out' : 'Order'}</button><p className="mt-1.5 text-center text-xs text-umurage-subtle">You pay when it's delivered.</p></>}
+                <div className="mt-2 flex justify-center">{p.seller_id !== user!.id && <button className="btn-quiet" onClick={() => ask1(p.seller_id)}><MessageCircle size={16} /> Ask the seller</button>}<button className="btn-quiet" onClick={async () => { if (await share(`/marketplace?product=${p.id}`, p.title) === 'copied') toast.success('Link copied.'); }}><Share2 size={16} /> Share</button>{heart(p, 'text-umurage-gold')}</div>
+              </div></div></div>
+        </Modal>) : <Modal onClose={() => setParams(here)}><EmptyState icon={<SearchX size={24} />} title="This product is no longer for sale" className="!border-0 !shadow-none" /></Modal>)}
+      {buy && <Buy p={buy} onClose={() => setBuy(null)} onDone={() => { setBuy(null); setParams({ view: 'orders' }); }} />}
+      {open && <OpenShop onClose={() => setOpen(false)} />}
+      {edit && <EditProduct p={edit === 'new' ? null : edit} onClose={() => setEdit(null)} />}
+      {ask && <Confirm title={`Remove ${ask.title}?`} text="Orders already placed stay as they are." yes="Remove" busy={del.isPending} onClose={() => setAsk(null)} onYes={() => del.mutate(ask.id)} />}
     </div>
   );
 };
-
 export default Marketplace;

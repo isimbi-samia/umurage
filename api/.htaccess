@@ -1,0 +1,7 @@
+Options -Indexes
+RewriteEngine On
+# The settings and rules are only ever used by the other files, never opened directly.
+RewriteRule ^config(/|$) - [F,L]
+# XAMPP strips the sign-in header unless it is passed on.
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

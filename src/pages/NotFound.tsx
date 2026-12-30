@@ -1,23 +1,6 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-
-const NotFound: React.FC = () => {
-  const navigate = useNavigate();
-  return (
-    <div className="min-h-screen flex items-center justify-center text-center p-8">
-      <div>
-        <div className="text-8xl mb-6">🦣</div>
-        <h1 className="font-cinzel text-umurage-gold text-4xl font-bold mb-4">404</h1>
-        <h2 className="text-umurage-cream text-xl font-semibold mb-3">Page Not Found</h2>
-        <p className="text-umurage-muted mb-8 max-w-sm mx-auto">
-          This page doesn't exist in our cultural library yet. Let's take you back home.
-        </p>
-        <button onClick={() => navigate('/')} className="btn-gold px-8 py-3">
-          Return Home
-        </button>
-      </div>
-    </div>
-  );
-};
-
+import { Link } from 'react-router-dom';
+import { Compass } from 'lucide-react';
+import { EmptyState } from '@/components/common/Page';
+const NotFound = () => <div className="mx-auto max-w-lg px-4 py-10"><EmptyState icon={<Compass size={24} />} title="This page doesn't exist" text="The link may be old, or a letter may be missing." action={<Link to="/" className="btn-gold">Go to the feed</Link>} /></div>;
 export default NotFound;

@@ -1,76 +1,25 @@
-const CACHE_NAME = 'umurage-cache-v2';
-const ASSETS_TO_CACHE = [
-  '/',
-  '/index.html',
-  '/offline.html',
-  '/assets/logo.png',
-  '/manifest.webmanifest'
-];
+/* Umurage Hub: opens the app quickly and shows a friendly page when there is no connection.
+   It keeps only the app's own built files. Answers from api/ and people's uploads are never stored. */
+const CACHE = 'umurage-v3';
+const ROOT = new URL('./', self.location).pathname;
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
-  );
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['offline.html', 'img/logo-192.png'].map(p => ROOT + p))).catch(() => {}));
   self.skipWaiting();
 });
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.map((key) => {
-      if (key !== CACHE_NAME) return caches.delete(key);
-      return Promise.resolve();
-    })))
-  );
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
   self.clients.claim();
 });
-
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
-
-  // Never intercept or cache Supabase, REST APIs, Edge Functions, or non-GET requests
-  if (request.method !== 'GET') return;
-  const url = new URL(request.url);
-  if (
-    url.origin !== self.location.origin ||
-    url.pathname.startsWith('/functions/') ||
-    url.pathname.startsWith('/rest/') ||
-    url.pathname.startsWith('/auth/') ||
-    url.pathname.startsWith('/realtime/') ||
-    url.hostname.includes('supabase.co') ||
-    request.headers.has('Authorization')
-  ) {
-    return;
+self.addEventListener('fetch', e => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(ROOT)) return;
+  const path = u.pathname.slice(ROOT.length);
+  if (r.mode === 'navigate') { e.respondWith(fetch(r).catch(() => caches.match(ROOT + 'offline.html'))); return; }
+  if (path.startsWith('assets/')) {   // built files have a new name when they change, so a kept copy is always right
+    e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); }
+      return res;
+    })));
   }
-
-  event.respondWith(
-    fetch(request)
-      .then((res) => {
-        // Cache successful same-origin static responses
-        if (res && res.status === 200 && res.type === 'basic') {
-          const resClone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, resClone));
-        }
-        return res;
-      })
-      .catch(() => caches.match(request).then((cached) => cached || caches.match('/offline.html')))
-  );
-});
-
-self.addEventListener('push', (event) => {
-  let data = {};
-  try { data = event.data.json(); } catch (e) { data = { title: 'Umurage Hub', body: event.data?.text() || '' }; }
-  const title = data.title || 'Umurage Hub';
-  const options = {
-    body: data.body || '',
-    icon: '/assets/logo.png',
-    badge: '/assets/logo.png',
-    data: data.url || '/'
-  };
-  event.waitUntil(self.registration.showNotification(title, options));
-});
-
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  const url = event.notification.data || '/';
-  event.waitUntil(clients.openWindow(url));
 });

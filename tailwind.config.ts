@@ -1,117 +1,46 @@
 import type { Config } from "tailwindcss";
+import animate from "tailwindcss-animate";
+
+// Every colour is a variable in src/index.css, so the light and dark looks change in one place.
+const v = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
+// Status colours: 200-400 for words, 500-700 for dots and buttons, 800-950 for soft backgrounds and borders.
+const tone = (n: string) => ({ 100: v(`${n}-ink`), 200: v(`${n}-ink`), 300: v(`${n}-ink`), 400: v(`${n}-ink`), 500: v(n), 600: v(n), 700: v(n), 800: v(n), 900: v(n), 950: v(n) });
 
 export default {
   darkMode: ["class"],
-  content: [
-    "./pages/**/*.{ts,tsx}",
-    "./components/**/*.{ts,tsx}",
-    "./app/**/*.{ts,tsx}",
-    "./src/**/*.{ts,tsx}",
-  ],
-  prefix: "",
+  content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
-    container: {
-      center: true,
-      padding: "2rem",
-      screens: { "2xl": "1400px" },
-    },
+    container: { center: true, padding: "2rem", screens: { "2xl": "1400px" } },
     extend: {
       colors: {
-        // Umurage Brand Palette
         umurage: {
-          bg:        "#0F0A05",
-          surface:   "#1B1208",
-          card:      "#24170B",
-          border:    "#4A331F",
-          gold:      "#D4A24C",
-          "gold-light": "#F9E1A8",
-          "gold-dim":   "#C8960C",
-          amber:     "#F0C578",
-          cream:     "#F5EBD7",
-          muted:     "#B79B72",
-          subtle:    "#9D8864",
-          verified:  "#34D16D",
+          bg: v("bg"), surface: v("surface"), card: v("card"), raised: v("raised"), border: v("line"), gold: v("gold"), strong: v("strong"), ongold: v("on-gold"),
+          "gold-dim": v("strong"), cream: v("ink"), muted: v("muted-ink"), subtle: v("subtle"), verified: v("green-ink"),
         },
-        sidebar: "#16110D",
-        border: "hsl(var(--border))",
-        input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
-        background: "hsl(var(--background))",
-        foreground: "hsl(var(--foreground))",
-        primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
-        },
-        secondary: {
-          DEFAULT: "hsl(var(--secondary))",
-          foreground: "hsl(var(--secondary-foreground))",
-        },
-        muted: {
-          DEFAULT: "hsl(var(--muted))",
-          foreground: "hsl(var(--muted-foreground))",
-        },
-        accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
-        },
-        destructive: {
-          DEFAULT: "hsl(var(--destructive))",
-          foreground: "hsl(var(--destructive-foreground))",
-        },
-        card: {
-          DEFAULT: "hsl(var(--card))",
-          foreground: "hsl(var(--card-foreground))",
-        },
-        popover: {
-          DEFAULT: "hsl(var(--popover))",
-          foreground: "hsl(var(--popover-foreground))",
-        },
+        amber: { 50: v("ink"), 100: v("ink"), 200: v("gold"), 300: v("gold"), 400: v("gold"), 500: v("strong"), 600: v("strong"), 700: v("strong"), 800: v("strong"), 900: v("strong"), 950: v("strong") },
+        yellow: tone("amberish"), orange: tone("amberish"),
+        red: tone("red"), rose: tone("red"), green: tone("green"), emerald: tone("green"), blue: tone("blue"), sky: tone("blue"), cyan: tone("blue"), indigo: tone("purple"), purple: tone("purple"),
+        border: "hsl(var(--border))", input: "hsl(var(--input))", ring: "hsl(var(--ring))", background: "hsl(var(--background))", foreground: "hsl(var(--foreground))",
+        primary: { DEFAULT: "hsl(var(--primary))", foreground: "hsl(var(--primary-foreground))" },
+        secondary: { DEFAULT: "hsl(var(--secondary))", foreground: "hsl(var(--secondary-foreground))" },
+        muted: { DEFAULT: "hsl(var(--muted))", foreground: "hsl(var(--muted-foreground))" },
+        accent: { DEFAULT: "hsl(var(--accent))", foreground: "hsl(var(--accent-foreground))" },
+        destructive: { DEFAULT: "hsl(var(--destructive))", foreground: "hsl(var(--destructive-foreground))" },
+        card: { DEFAULT: "hsl(var(--card-hsl))", foreground: "hsl(var(--foreground))" },
+        popover: { DEFAULT: "hsl(var(--popover))", foreground: "hsl(var(--popover-foreground))" },
       },
-      fontFamily: {
-        cinzel: ["Cinzel", "serif"],
-        inter: ["Inter", "sans-serif"],
-      },
-      backgroundImage: {
-        "inyambo": "url('/inyambo-bg.jpg')",
-        "imigongo": "repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(200,150,12,0.05) 10px, rgba(200,150,12,0.05) 20px)",
-        "gold-gradient": "linear-gradient(135deg, #C8960C 0%, #E8B422 50%, #8B6914 100%)",
-        "dark-gradient": "linear-gradient(180deg, rgba(15,10,5,0) 0%, rgba(15,10,5,0.95) 100%)",
-      },
-      borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
-      },
+      fontFamily: { cinzel: ["'Cinzel Variable'", "Cinzel", "Georgia", "serif"], inter: ["'Inter Variable'", "Inter", "system-ui", "sans-serif"] },
+      // A little larger than Tailwind's usual sizes: most of the app is set in xs and sm.
+      fontSize: { "2xs": ["0.72rem", "1rem"], xs: ["0.8125rem", "1.2rem"], sm: ["0.9rem", "1.35rem"] },
+      borderRadius: { lg: "var(--radius)", md: "calc(var(--radius) - 2px)", sm: "calc(var(--radius) - 4px)" },
+      boxShadow: { lift: "var(--lift)" },
+      transitionTimingFunction: { smooth: "cubic-bezier(0.4, 0, 0.2, 1)" },
       keyframes: {
-        "accordion-down": {
-          from: { height: "0" },
-          to: { height: "var(--radix-accordion-content-height)" },
-        },
-        "accordion-up": {
-          from: { height: "var(--radix-accordion-content-height)" },
-          to: { height: "0" },
-        },
-        "pulse-gold": {
-          "0%, 100%": { boxShadow: "0 0 0 0 rgba(200,150,12,0.4)" },
-          "50%": { boxShadow: "0 0 0 8px rgba(200,150,12,0)" },
-        },
-        "fade-in": {
-          from: { opacity: "0", transform: "translateY(10px)" },
-          to: { opacity: "1", transform: "translateY(0)" },
-        },
-        "slide-in": {
-          from: { opacity: "0", transform: "translateX(-20px)" },
-          to: { opacity: "1", transform: "translateX(0)" },
-        },
+        "accordion-down": { from: { height: "0" }, to: { height: "var(--radix-accordion-content-height)" } },
+        "accordion-up": { from: { height: "var(--radix-accordion-content-height)" }, to: { height: "0" } },
       },
-      animation: {
-        "accordion-down": "accordion-down 0.2s ease-out",
-        "accordion-up": "accordion-up 0.2s ease-out",
-        "pulse-gold": "pulse-gold 2s infinite",
-        "fade-in": "fade-in 0.4s ease-out forwards",
-        "slide-in": "slide-in 0.3s ease-out forwards",
-      },
+      animation: { "accordion-down": "accordion-down 0.2s ease-out", "accordion-up": "accordion-up 0.2s ease-out" },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [animate],
 } satisfies Config;

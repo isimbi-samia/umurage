@@ -1,317 +1,69 @@
 import React, { useState } from 'react';
-import { GraduationCap, Clock, Users, ChevronRight, Award, Zap, Loader2, Gamepad2 } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
-import { useLanguage } from '@/contexts/LanguageContext';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, ArrowRight, Check, Clock, Gamepad2, GraduationCap, Loader2, SearchX, UserRound, Users } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/lib/supabase';
-import { CourseDetailModal } from '@/components/features/CourseDetailModal';
-import { CulturalChallenges } from '@/components/features/CulturalChallenges';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { db } from '@/lib/db';
+import { plural } from '@/lib/format';
+import { Tabs } from '@/components/common/Glide';
+import Quiz from '@/components/features/Quiz';
+import { CardSkeleton, Confirm, EmptyState, ErrorState, PageHeader, PageSkeleton, Picture, Repeat } from '@/components/common/Page';
+import { cn } from '@/lib/utils';
 
-const LEVEL_COLORS: Record<string, string> = {
-  beginner: 'bg-green-900/40 text-green-300 border-green-800/50',
-  intermediate: 'bg-yellow-900/40 text-yellow-300 border-yellow-800/50',
-  advanced: 'bg-red-900/40 text-red-300 border-red-800/50',
-};
+interface Course { id: string; title: string; description: string | null; category: string; level: string; duration: string | null; instructor_name: string | null; thumbnail_url: string | null; lessons_count: number; enrolled_count: number }
+interface Lesson { id: string; lesson_order: number; title: string; content: string; media_url: string | null; media_type: string; duration: string | null }
+const LEVEL: Record<string, string> = { beginner: 'For beginners', intermediate: 'Intermediate', advanced: 'Advanced' };
+const Bar: React.FC<{ v: number }> = ({ v }) => <span role="progressbar" aria-label="Progress" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} className="block h-1.5 overflow-hidden rounded-full bg-umurage-border"><span className="block h-full rounded-full bg-umurage-strong transition-[width] duration-700 ease-smooth" style={{ width: `${v}%` }} /></span>;
+function useMine() {
+  const { user } = useAuth();
+  return useQuery<Record<string, number>>({ queryKey: ['my-courses', user!.id], staleTime: 60_000, queryFn: async () => { const { data, error } = await db.from('enrollments').select('course_id,progress').eq('user_id', user!.id); if (error) throw new Error(error.message); return Object.fromEntries((data || []).map((e: any) => [e.course_id, e.progress])); } });
+}
+const useCourses = () => useQuery<Course[]>({ queryKey: ['courses'], staleTime: 120_000, queryFn: async () => { const { data, error } = await db.from<Course>('courses').select().order('created_at'); if (error) throw new Error(error.message); return data || []; } });
 
-const SEED_COURSES = [
-  {
-    id: 'course-1',
-    title: 'Rwandan Language & Oral Traditions (Ikinyarwanda)',
-    description: 'Master authentic Kinyarwanda proverb structures (Imigani), ancient idioms, and ceremonial court etiquette.',
-    level: 'beginner',
-    lessons: 12,
-    duration: '4 weeks',
-    enrolled: 420,
-    thumbnail: 'https://images.unsplash.com/photo-1547347298-4074fc3086f0?w=500&h=350&fit=crop',
-    instructor: 'Abiru Cultural Panel',
-    category: 'Language',
-    xp: 500,
-  },
-  {
-    id: 'course-2',
-    title: 'Royal Court Traditions & Inyambo Heritage',
-    description: 'Deep dive into 1,800 years of the Kingdom of Rwanda, sacred royal symbols, Amasunzu hairstyles, and Inyambo cattle.',
-    level: 'intermediate',
-    lessons: 16,
-    duration: '6 weeks',
-    enrolled: 680,
-    thumbnail: 'https://images.unsplash.com/photo-1516307365426-bea591f05011?w=500&h=350&fit=crop',
-    instructor: 'Elder Emmanuel Ntezimana',
-    category: 'History',
-    xp: 1000,
-  },
-  {
-    id: 'course-3',
-    title: 'Traditional Imigongo Arts & Sacred Crafts',
-    description: 'Learn the techniques of 18th-century geometric cow dung relief art invented in Gisaka.',
-    level: 'beginner',
-    lessons: 8,
-    duration: '3 weeks',
-    enrolled: 310,
-    thumbnail: 'https://images.unsplash.com/photo-1547153760-18fc86324498?w=500&h=350&fit=crop',
-    instructor: 'Gisaka Master Craftsman',
-    category: 'Arts',
-    xp: 600,
-  },
-  {
-    id: 'course-4',
-    title: 'Digital Itorero — National Cultural Leadership',
-    description: 'Rwanda official digital cultural education program. Earn verified certificates recognized across Rwanda.',
-    level: 'advanced',
-    lessons: 20,
-    duration: '8 weeks',
-    enrolled: 1250,
-    thumbnail: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=500&h=350&fit=crop',
-    instructor: 'Itorero Cultural Council',
-    category: 'Leadership',
-    xp: 2000,
-  },
-];
-
-export const Courses: React.FC = () => {
-  const { t } = useLanguage();
-  const { user, isAuthenticated, openAuth } = useAuth();
-  const [activeTab, setActiveTab] = useState<'catalogue' | 'challenges'>('catalogue');
-  const [selectedCourse, setSelectedCourse] = useState<any | null>(null);
-
-  // Fetch enrollments for current user
-  const { data: userEnrollments = {}, refetch: refetchEnrollments } = useQuery({
-    queryKey: ['user-course-enrollments', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return {};
-      const { data, error } = await supabase
-        .from('enrollments')
-        .select('*')
-        .eq('user_id', user.id);
-
-      if (error && error.code !== 'PGRST116') {
-        console.warn('Enrollments query error:', error);
-      }
-
-      const map: Record<string, any> = {};
-      (data || []).forEach((e: any) => {
-        map[e.course_id] = e;
-      });
-      return map;
-    },
-    enabled: !!user?.id,
+const CourseView: React.FC<{ c: Course; progress?: number; onBack: () => void }> = ({ c, progress, onBack }) => {
+  const { user } = useAuth(); const qc = useQueryClient(); const [leave, setLeave] = useState(false), [at, setAt] = useState<number | null>(null); const joined = progress !== undefined;
+  const lessons = useQuery<Lesson[]>({ queryKey: ['lessons', c.id], staleTime: 300_000, queryFn: async () => { const { data, error } = await db.from<Lesson>('course_lessons').select().eq('course_id', c.id).order('lesson_order'); if (error) throw new Error(error.message); return data || []; } });
+  const list = lessons.data || [], done = Math.round(((progress || 0) / 100) * list.length), now = at ?? Math.min(done, Math.max(0, list.length - 1)), l = list[now];
+  const set = useMutation({
+    mutationFn: async (p: number | null) => { const r = p === null ? await db.from('enrollments').delete().eq('course_id', c.id).eq('user_id', user!.id) : joined ? await db.from('enrollments').update({ progress: p }).eq('course_id', c.id).eq('user_id', user!.id) : await db.from('enrollments').insert({ course_id: c.id, progress: p }); if (r.error) throw new Error(r.error.message); },
+    onSuccess: (_d, p) => { qc.setQueryData<Record<string, number>>(['my-courses', user!.id], m => { const n = { ...m }; if (p === null) delete n[c.id]; else n[c.id] = p; return n; }); qc.invalidateQueries({ queryKey: ['courses'] }); if (p === null) { setLeave(false); setAt(null); } if (p === 100) toast.success('You finished the course. Urakoze!'); },
+    onError: (e: Error) => toast.error(e.message),
   });
-
-  // Query database courses or fallback to seed
-  const { data: coursesList = [], isLoading } = useQuery({
-    queryKey: ['db-courses'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('courses')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error && error.code !== 'PGRST116') {
-        console.warn('Courses query error:', error);
-      }
-
-      if (data && data.length > 0) {
-        return data.map((c: any) => ({
-          id: c.id,
-          title: c.title,
-          description: c.description,
-          level: c.level || 'beginner',
-          lessons: 12,
-          duration: c.duration || '4 weeks',
-          enrolled: 250,
-          thumbnail: 'https://images.unsplash.com/photo-1547347298-4074fc3086f0?w=500&h=350&fit=crop',
-          instructor: c.instructor_name || 'Umurage Elder',
-          category: c.category || 'Heritage',
-          xp: c.xp || 500,
-        }));
-      }
-
-      return SEED_COURSES;
-    },
-    staleTime: 60000,
-  });
-
-  const handleOpenCourse = (course: any) => {
-    if (!isAuthenticated) {
-      openAuth('signup');
-      return;
-    }
-    setSelectedCourse(course);
-  };
-
+  const finish = () => set.mutate(Math.round((Math.max(done, now + 1) / list.length) * 100), { onSuccess: () => { if (now + 1 < list.length) { setAt(now + 1); document.getElementById('lesson')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } } });
   return (
-    <div className="animate-fade-in">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
-        <div>
-          <h1 className="font-cinzel text-3xl text-umurage-gold font-bold mb-2">{t('courses.title')}</h1>
-          <p className="text-umurage-muted text-base">
-            Structured cultural education — learn Rwanda's heritage, earn certificates, and join Digital Itorero.
-          </p>
-        </div>
-
-        {/* View Switcher */}
-        <div className="flex gap-2 bg-[#1b120b] p-1.5 rounded-xl border border-umurage-border">
-          <button
-            onClick={() => setActiveTab('catalogue')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-              activeTab === 'catalogue'
-                ? 'bg-umurage-gold text-umurage-bg shadow-sm'
-                : 'text-umurage-muted hover:text-umurage-cream'
-            }`}
-          >
-            Course Catalogue
-          </button>
-          <button
-            onClick={() => setActiveTab('challenges')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
-              activeTab === 'challenges'
-                ? 'bg-umurage-gold text-umurage-bg shadow-sm'
-                : 'text-umurage-muted hover:text-umurage-cream'
-            }`}
-          >
-            <Gamepad2 size={15} /> Cultural Challenges
-          </button>
-        </div>
-      </div>
-
-      {activeTab === 'challenges' ? (
-        <CulturalChallenges />
-      ) : (
-        <>
-          {/* Digital Itorero Banner */}
-          <div
-            className="rounded-2xl p-6 mb-8 relative overflow-hidden border border-umurage-gold/30"
-            style={{ background: 'linear-gradient(135deg, rgba(200,150,12,0.15) 0%, rgba(139,105,20,0.1) 100%)' }}
-          >
-            <div className="relative z-10">
-              <div className="flex items-center gap-2 mb-2">
-                <Award size={20} className="text-umurage-gold" />
-                <span className="font-cinzel text-umurage-gold font-bold text-lg">Digital Itorero Program</span>
-              </div>
-              <p className="text-umurage-cream text-sm mb-4 max-w-lg leading-relaxed">
-                Rwanda's official digital cultural education program. Complete verified modules, earn recognized certificates, and carry your heritage with pride.
-              </p>
-              <div className="flex gap-3">
-                <button onClick={() => handleOpenCourse(SEED_COURSES[3])} className="btn-gold text-sm px-6 py-2.5 font-bold">
-                  {userEnrollments['course-4'] ? 'Continue Digital Itorero' : 'Enroll in Digital Itorero'}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Certificate badges preview */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
-            {[
-              { title: 'Beginner Cultural Certificate', icon: '🌱', xp: '500 XP' },
-              { title: 'Intermediate Cultural Certificate', icon: '🌿', xp: '1000 XP' },
-              { title: 'Cultural Leadership Certificate', icon: '🏆', xp: '2000 XP' },
-              { title: 'Cultural Ambassador', icon: '🎖️', xp: '5000 XP' },
-            ].map((cert, i) => (
-              <div key={i} className="umurage-card rounded-xl p-4 text-center border border-umurage-border">
-                <span className="text-3xl block mb-2">{cert.icon}</span>
-                <p className="text-umurage-cream text-xs font-semibold leading-tight mb-1">{cert.title}</p>
-                <span className="text-umurage-gold text-[10px] font-bold flex items-center justify-center gap-1">
-                  <Zap size={10} />{cert.xp}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {/* Available Courses Grid */}
-          <h2 className="section-title mb-5">Available Verified Courses</h2>
-          {isLoading ? (
-            <div className="flex justify-center py-12"><Loader2 size={28} className="text-umurage-gold animate-spin" /></div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {coursesList.map((course: any) => {
-                const enrollment = userEnrollments[course.id];
-                const isEnrolled = !!enrollment;
-                const progress = enrollment?.progress ?? 0;
-
-                return (
-                  <div
-                    key={course.id}
-                    onClick={() => handleOpenCourse(course)}
-                    className="umurage-card rounded-2xl overflow-hidden group cursor-pointer border border-umurage-border flex flex-col justify-between"
-                  >
-                    <div>
-                      <div className="relative h-44 overflow-hidden">
-                        <img
-                          src={course.thumbnail}
-                          alt={course.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                        <div className="absolute inset-0 bg-dark-gradient" />
-                        <div className="absolute top-3 left-3 flex gap-2">
-                          <span className={`text-[10px] font-bold px-2.5 py-1 rounded border uppercase tracking-wider ${LEVEL_COLORS[course.level] || LEVEL_COLORS.beginner}`}>
-                            {course.level}
-                          </span>
-                          <span className="text-[10px] font-bold px-2.5 py-1 rounded border bg-umurage-card/80 text-umurage-muted border-umurage-border">
-                            {course.category}
-                          </span>
-                        </div>
-                        {isEnrolled && (
-                          <div className="absolute bottom-3 left-3 right-3">
-                            <div className="flex justify-between text-[10px] text-white/90 font-semibold mb-1">
-                              <span>Progress</span>
-                              <span>{progress}%</span>
-                            </div>
-                            <div className="h-1.5 bg-white/20 rounded-full overflow-hidden">
-                              <div className="h-full bg-umurage-gold rounded-full transition-all" style={{ width: `${progress}%` }} />
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="p-5">
-                        <h3 className="text-umurage-cream font-semibold text-base leading-snug mb-2 group-hover:text-umurage-gold transition-colors">
-                          {course.title}
-                        </h3>
-                        <p className="text-umurage-muted text-xs leading-relaxed mb-4 line-clamp-2">{course.description}</p>
-
-                        <div className="flex items-center gap-4 text-umurage-subtle text-xs mb-4">
-                          <span className="flex items-center gap-1"><Clock size={11} />{course.duration}</span>
-                          <span className="flex items-center gap-1"><GraduationCap size={11} />{course.lessons} lessons</span>
-                          <span className="flex items-center gap-1 text-umurage-gold"><Zap size={11} />{course.xp} XP</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="p-5 pt-0 flex items-center justify-between border-t border-umurage-border/40 mt-auto">
-                      <span className="text-umurage-muted text-xs">By {course.instructor}</span>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); handleOpenCourse(course); }}
-                        className={`flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-lg transition-all duration-200 ${
-                          isEnrolled
-                            ? 'bg-umurage-gold/15 text-umurage-gold border border-umurage-gold/30'
-                            : 'btn-gold'
-                        }`}
-                      >
-                        <ChevronRight size={14} />
-                        {isEnrolled ? 'Continue' : 'Enroll'}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </>
-      )}
-
-      {/* Course Detail Modal */}
-      {selectedCourse && (
-        <CourseDetailModal
-          isOpen={!!selectedCourse}
-          onClose={() => setSelectedCourse(null)}
-          course={selectedCourse}
-          enrollment={userEnrollments[selectedCourse.id]}
-          onEnrollmentChanged={() => refetchEnrollments()}
-        />
-      )}
+    <div className="animate-fade-in"><button onClick={onBack} className="btn-quiet -ml-3 mb-2"><ArrowLeft size={17} /> All courses</button>
+      <section className="umurage-card mb-5 overflow-hidden sm:flex">{c.thumbnail_url && <Picture src={c.thumbnail_url} alt="" hideIfBroken className="h-44 sm:h-auto sm:w-72 sm:flex-shrink-0" />}
+        <div className="flex-1 p-5 sm:p-6"><h1 className="text-2xl font-bold leading-tight">{c.title}</h1>{c.description && <p className="mt-2 text-sm leading-relaxed text-umurage-muted">{c.description}</p>}<p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-umurage-subtle"><span>{LEVEL[c.level] || c.level}</span><span>{plural(c.lessons_count, 'lesson')}</span>{c.duration && <span>{c.duration}</span>}{c.instructor_name && <span>By {c.instructor_name}</span>}</p>
+          <div className="mt-5">{joined ? <><Bar v={progress} /><div className="mt-2 flex items-center justify-between text-sm text-umurage-muted">{progress === 100 ? 'Finished' : `${progress}% done`}<button className="text-xs hover:text-red-400" onClick={() => setLeave(true)}>Leave the course</button></div></> : <button className="btn-gold" disabled={set.isPending || !list.length} onClick={() => set.mutate(0)}>{set.isPending && <Loader2 size={16} className="animate-spin" />} Start the course</button>}</div></div></section>
+      {lessons.isLoading ? <PageSkeleton /> : lessons.error ? <ErrorState error={lessons.error} onRetry={() => lessons.refetch()} /> : !list.length ? <EmptyState icon={<GraduationCap size={24} />} title="The lessons aren't ready yet" /> : (
+        <div className="grid items-start gap-5 lg:grid-cols-[300px_1fr]">
+          <ol className="umurage-card p-2">{list.map((x, i) => <li key={x.id}><button disabled={!joined} aria-current={joined && i === now} onClick={() => setAt(i)} className={cn('flex w-full items-center gap-3 rounded-xl p-2.5 text-left text-sm transition-colors disabled:cursor-default', joined && i === now ? 'bg-umurage-gold/15 font-semibold' : joined && 'hover:bg-umurage-raised')}><span className={cn('flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold', i < done ? 'bg-umurage-strong text-umurage-ongold' : 'bg-umurage-raised text-umurage-muted')}>{i < done ? <Check size={14} /> : i + 1}</span><span className="min-w-0 flex-1">{x.title}</span>{x.duration && <span className="text-2xs text-umurage-subtle">{x.duration}</span>}</button></li>)}</ol>
+          {joined && l && <article id="lesson" key={l.id} className="umurage-card animate-fade-in scroll-mt-24 p-5 sm:p-7"><p className="text-xs text-umurage-subtle">Lesson {now + 1} of {list.length}</p><h2 className="mt-1 text-xl font-bold">{l.title}</h2>
+            {l.media_url && (l.media_type === 'video' ? <video src={l.media_url} controls className="mt-4 w-full rounded-2xl bg-black" /> : l.media_type === 'audio' ? <audio src={l.media_url} controls className="mt-4 w-full" /> : <Picture src={l.media_url} alt="" className="mt-4 max-h-96 rounded-2xl" />)}
+            <p className="mt-4 whitespace-pre-line leading-[1.8] text-umurage-cream/90">{l.content}</p>
+            <div className="mt-7 flex items-center justify-between"><button className="btn-quiet" disabled={now === 0} onClick={() => setAt(now - 1)}><ArrowLeft size={16} /> Before</button>{now < done && now + 1 < list.length ? <button className="btn-outline-gold" onClick={() => setAt(now + 1)}>Next <ArrowRight size={16} /></button> : now < done ? <span className="flex items-center gap-1.5 text-sm text-umurage-gold"><Check size={16} /> All done</span> : <button className="btn-gold" onClick={finish} disabled={set.isPending}>{now + 1 < list.length ? <>Done, next lesson <ArrowRight size={16} /></> : <>Finish the course <Check size={16} /></>}</button>}</div></article>}
+        </div>)}
+      {leave && <Confirm title="Leave this course?" text="Your progress in it is lost." yes="Leave" busy={set.isPending} onClose={() => setLeave(false)} onYes={() => set.mutate(null)} />}
     </div>
   );
 };
 
+const Courses: React.FC = () => {
+  const { t } = useLanguage(); const [params, setParams] = useSearchParams(); const id = params.get('id'), view = params.get('view') === 'quiz' ? 'quiz' : 'courses'; const { data = [], isLoading, error, refetch } = useCourses(); const { data: mine = {} } = useMine(); const c = data.find(x => x.id === id);
+  if (id) return c ? <CourseView key={id} c={c} progress={mine[c.id]} onBack={() => setParams({})} /> : isLoading ? <PageSkeleton /> : error ? <ErrorState error={error} onRetry={refetch} /> : <EmptyState icon={<SearchX size={24} />} title="This course is no longer here" action={<Link to="/courses" className="btn-gold">All courses</Link>} />;
+  return (
+    <div className="animate-fade-in"><PageHeader icon={<GraduationCap size={24} />} title={t('nav.courses')} text="Learn at your own pace, or test what you already know." />
+      <Tabs<'courses' | 'quiz'> label="Show" className="mb-5" value={view} onChange={v => setParams(v === 'quiz' ? { view: 'quiz' } : {}, { replace: true })} items={[{ key: 'courses', label: 'Courses', icon: <GraduationCap size={15} /> }, { key: 'quiz', label: 'Quiz', icon: <Gamepad2 size={15} /> }]} />
+      {view === 'quiz' ? <Quiz /> : isLoading ? <Repeat n={3} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"><CardSkeleton /></Repeat> : error ? <ErrorState error={error} onRetry={refetch} />
+        : !data.length ? <EmptyState icon={<GraduationCap size={24} />} title="No courses yet" text="The quiz is open meanwhile." action={<button className="btn-gold" onClick={() => setParams({ view: 'quiz' })}>Take the quiz</button>} />
+          : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{data.map(x => { const p = mine[x.id]; return (
+            <Link key={x.id} to={`/courses?id=${x.id}`} className="umurage-card card-link flex flex-col overflow-hidden"><div className="imigongo relative flex h-36 items-center justify-center text-umurage-gold/70">{x.thumbnail_url ? <Picture src={x.thumbnail_url} alt="" className="!absolute inset-0" /> : <GraduationCap size={36} />}</div>
+              <div className="flex flex-1 flex-col p-4"><h2 className="font-semibold leading-snug">{x.title}</h2>{x.description && <p className="mt-1 line-clamp-2 text-sm text-umurage-muted">{x.description}</p>}
+                <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-umurage-subtle"><span>{plural(x.lessons_count, 'lesson')}</span>{x.duration && <span className="flex items-center gap-1"><Clock size={12} /> {x.duration}</span>}<span className="flex items-center gap-1"><Users size={12} /> {plural(x.enrolled_count, 'learner')}</span>{x.instructor_name && <span className="flex items-center gap-1"><UserRound size={12} /> {x.instructor_name}</span>}</p>
+                <div className="mt-auto pt-4">{p !== undefined ? <><Bar v={p} /><span className="mt-1.5 block text-xs text-umurage-gold">{p === 100 ? 'Finished' : `${p}% done`}</span></> : <span className="text-sm font-medium text-umurage-gold">See the course</span>}</div></div></Link>); })}</div>}
+    </div>
+  );
+};
 export default Courses;

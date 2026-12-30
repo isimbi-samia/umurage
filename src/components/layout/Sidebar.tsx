@@ -1,146 +1,60 @@
-import React from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import {
-  Home,
-  BookOpen,
-  Radio,
-  Mic,
-  Map,
-  MessageSquare,
-  Bell,
-  Calendar,
-  ShoppingBag,
-  GraduationCap,
-  Heart,
-  Sparkles,
-  Settings,
-  Upload,
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { Download, Plus, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import logoImg from '@/assets/logo.png';
+import { useUnreadMessages } from '@/hooks/useNotifications';
+import { GlideBox } from '@/components/common/Glide';
+import { NAV, prefetch } from '@/routes';
+import { BASE } from '@/lib/api';
+import { cn } from '@/lib/utils';
 
-const NAV_ITEMS = [
-  { key: 'nav.home', label: 'Home', icon: Home, path: '/' },
-  { key: 'nav.library', label: 'Library', icon: BookOpen, path: '/library' },
-  { key: 'nav.stories', label: 'Stories', icon: Radio, path: '/stories' },
-  { key: 'nav.oral', label: 'Oral History', icon: Mic, path: '/oral-history' },
-  { key: 'nav.map', label: 'Map', icon: Map, path: '/cultural-map' },
-  { key: 'nav.messages', label: 'Messages', icon: MessageSquare, path: '/messages' },
-  { key: 'nav.discussions', label: 'Discussions', icon: MessageSquare, path: '/discussions' },
-  { key: 'nav.notifications', label: 'Notifications', icon: Bell, path: '/notifications' },
-  { key: 'nav.events', label: 'Cultural Events', icon: Calendar, path: '/cultural-events' },
-  { key: 'nav.marketplace', label: 'Marketplace', icon: ShoppingBag, path: '/marketplace' },
-  { key: 'nav.courses', label: 'Courses', icon: GraduationCap, path: '/courses' },
-  { key: 'nav.heritage', label: 'My Heritage', icon: Heart, path: '/my-heritage' },
-  { key: 'nav.ai', label: 'AI Cultural Guide', icon: Sparkles, path: '/ai-guide' },
-  { key: 'nav.settings', label: 'Settings', icon: Settings, path: '/settings' },
-];
+export const Brand: React.FC<{ small?: boolean }> = ({ small }) => (
+  <span className="flex items-center gap-3">
+    <img src={`${BASE}img/logo-128.webp`} alt="" width={38} height={38} className="h-[38px] w-[38px] rounded-xl border border-umurage-gold/30 object-cover" />
+    <span className={cn('min-w-0', small && 'hidden')}><span className="block font-cinzel text-[15px] font-bold leading-tight tracking-wide text-umurage-gold">Umurage Hub</span><span className="block text-2xs text-umurage-subtle">Preserve. Connect. Celebrate.</span></span>
+  </span>
+);
 
-interface SidebarProps {
-  open: boolean;
-  onClose: () => void;
-}
-
-const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
-  const { isAuthenticated, openAuth } = useAuth();
-  const { t } = useLanguage();
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  const handleNav = (path: string) => {
-    navigate(path);
-    onClose();
-  };
+const Sidebar: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
+  const { user } = useAuth(); const { t } = useLanguage(); const { pathname } = useLocation(); const unread = useUnreadMessages();
+  const [install, setInstall] = useState<any>(() => (window as any).__installPrompt);
+  useEffect(() => { const f = () => setInstall((window as any).__installPrompt); window.addEventListener('umurage-can-install', f); return () => window.removeEventListener('umurage-can-install', f); }, []);
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); document.addEventListener('keydown', key); const old = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', key); document.body.style.overflow = old; };
+  }, [open, onClose]);
 
   return (
     <>
-      {open && (
-        <div className="fixed inset-0 bg-black/70 z-30 lg:hidden backdrop-blur-xs" onClick={onClose} />
-      )}
-
-      <aside
-        className={`
-          fixed left-0 top-0 h-full z-40 flex flex-col
-          w-[250px] border-r border-[#2d1e13] bg-[#120c08]
-          transition-transform duration-200 ease-out
-          ${open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-        `}
-        style={{ paddingTop: '4rem' }}
-      >
-        {/* Brand Header */}
-        <div className="flex items-center gap-3 border-b border-[#291b10] px-4 py-3.5">
-          <div className="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0 border border-[#c8960c]/30">
-            <img src={logoImg} alt="Umurage Hub" className="w-full h-full object-cover" />
-          </div>
-          <div>
-            <h1 className="font-cinzel text-[#d4a24c] font-bold text-xs leading-tight tracking-wider">
-              UMURAGE HUB
-            </h1>
-            <p className="text-[10px] text-[#a89078] tracking-tight">
-              Preserve. Connect. Celebrate.
-            </p>
-          </div>
-        </div>
-
-        {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-0.5 scrollbar-hide">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = location.pathname === item.path;
-
-            return (
-              <button
-                key={item.path}
-                onClick={() => handleNav(item.path)}
-                className={`
-                  w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium
-                  transition-all duration-150 group text-left
-                  ${
-                    active
-                      ? 'bg-[#28180d] text-[#d4a24c] border border-[#3d2719] font-semibold shadow-xs'
-                      : 'text-[#c2b29f] hover:bg-[#1a110a] hover:text-[#f2e6d8]'
-                  }
-                `}
-              >
-                <Icon
-                  size={16}
-                  className={`flex-shrink-0 transition-colors ${
-                    active ? 'text-[#c8960c]' : 'text-[#8c7662] group-hover:text-[#d4a24c]'
-                  }`}
-                />
-                <span className="truncate">{t(item.key)}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Action Button & Sign In CTA */}
-        <div className="p-3 border-t border-[#291b10] space-y-2">
-          {isAuthenticated ? (
-            <button
-              onClick={() => handleNav('/upload')}
-              className="btn-gold w-full py-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-2"
-            >
-              <Upload size={14} />
-              <span>{t('nav.upload')}</span>
-            </button>
-          ) : (
-            <button
-              onClick={() => openAuth('login')}
-              className="btn-gold w-full py-2.5 px-3 text-xs font-semibold text-center block"
-            >
-              {t('auth.login')}
-            </button>
-          )}
-
-          <p className="text-[10px] text-[#7a6754] text-center pt-1">
-            {t('poweredBy')}
-          </p>
+      <div aria-hidden onClick={onClose} className={cn('fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity duration-300 lg:hidden', open ? 'opacity-100' : 'pointer-events-none opacity-0')} />
+      <aside className={cn('fixed inset-y-0 left-0 z-50 flex w-[17rem] flex-col border-r border-umurage-border bg-umurage-surface transition-[transform,visibility] duration-300 ease-smooth lg:visible lg:w-64 lg:translate-x-0', open ? 'visible translate-x-0' : 'invisible -translate-x-full')} aria-label="Main menu">
+        <div className="flex h-16 flex-shrink-0 items-center justify-between px-4"><NavLink to="/" aria-label="Umurage Hub, home"><Brand /></NavLink><button className="btn-icon lg:hidden" onClick={onClose} aria-label="Close the menu"><X size={19} /></button></div>
+        <div className="divider-imigongo mx-4 flex-shrink-0 opacity-60" />
+        <GlideBox as="nav" highlight="rounded-xl bg-umurage-gold/15 shadow-[inset_3px_0_0_rgb(var(--gold))]" className="scrollbar-hide flex-1 overflow-y-auto px-3 py-3">
+          {NAV.map(g => (
+            <div key={g.key} className="mb-3 last:mb-0">
+              <p className="px-3 pb-1 pt-1 text-2xs font-semibold text-umurage-subtle">{t(g.key)}</p>
+              {g.items.filter(i => !i.admin || user?.isAdmin).map(i => {
+                const on = i.path === '/' ? pathname === '/' || pathname.startsWith('/post/') : pathname.startsWith(i.path);
+                return (
+                  <NavLink key={i.path} to={i.path} data-on={on} onClick={onClose} onPointerEnter={() => prefetch(i.path)} onFocus={() => prefetch(i.path)}
+                    className={cn('flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200', on ? 'text-umurage-gold' : 'text-umurage-muted hover:bg-umurage-raised/60 hover:text-umurage-cream')}>
+                    <i.icon size={18} className="flex-shrink-0" /><span className="flex-1 truncate">{t(i.key)}</span>
+                    {i.badge === 'messages' && unread > 0 && <span className="rounded-full bg-umurage-strong px-2 text-2xs font-bold text-umurage-ongold">{unread > 99 ? '99+' : unread}</span>}
+                  </NavLink>
+                );
+              })}
+            </div>
+          ))}
+        </GlideBox>
+        <div className="safe-b space-y-2 border-t border-umurage-border p-3">
+          <NavLink to="/upload" onClick={onClose} onPointerEnter={() => prefetch('/upload')} className="btn-gold w-full"><Plus size={17} /> {t('nav.upload')}</NavLink>
+          {install && <button className="btn-quiet w-full" onClick={async () => { install.prompt(); await install.userChoice; (window as any).__installPrompt = null; setInstall(null); }}><Download size={16} /> Install the app</button>}
         </div>
       </aside>
     </>
   );
 };
-
 export default Sidebar;
