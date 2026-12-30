@@ -106,7 +106,7 @@ const Live = (() => {
 
 /* ── Following people ── */
 const Follow = (() => {
-  let set = null, loading = null;
+  let set = null, loading = null, queue = Promise.resolve();
   const load = () => loading || (loading = db.from('follows').select('following_id').eq('follower_id', App.user.id)
     .then(rows => { set = new Set(rows.map(r => r.following_id)); Store.set('following', [...set]); paint(); }, e => { loading = null; console.error(e); }));
   function paint(root = document) {
@@ -116,13 +116,14 @@ const Follow = (() => {
     if (!loading) load();
     if (set) all.forEach(b => { const on = set.has(b.dataset.id); b.disabled = false; b.setAttribute('aria-pressed', on); b.classList.toggle('btn-line', on); show(b, html`<span data-i18n="${on ? 'Following (button)' : 'Follow'}">${on ? 'Following' : 'Follow'}</span>`); });
   }
-  /** The button changes at once, and changes back if the server says no. */
+  /** The button changes at once, and changes back if the server says no. Quick presses are sent one after the other, so the last one counts. */
   async function toggle(id, on) {
     const flip = v => { if (v) set.add(id); else set.delete(id); Store.set('following', [...set]); paint(); document.dispatchEvent(new CustomEvent('follow', { detail: { id, on: v } })); };
     if (!set) await load(); if (!set) throw problem('That didn\'t work. Please try again.');
     flip(on);
-    try { if (on) await db.from('follows').insert({ following_id: id }); else await db.from('follows').delete().eq('follower_id', App.user.id).eq('following_id', id); Store.drop('people:'); Store.drop('person:' + id); }
-    catch (e) { flip(!on); throw e; }
+    const mine = queue = queue.catch(() => {}).then(() => (on ? db.from('follows').insert({ following_id: id }) : db.from('follows').delete().eq('follower_id', App.user.id).eq('following_id', id)));
+    try { await mine; Store.drop('people:'); Store.drop('person:' + id); }
+    catch (e) { if (set.has(id) === on) flip(!on); throw e; }
   }
   onShow(paint);
   Actions.follow = b => toggle(b.dataset.id, !(set && set.has(b.dataset.id)));

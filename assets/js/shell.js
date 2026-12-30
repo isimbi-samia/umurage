@@ -17,8 +17,10 @@ const Shell = (() => {
   const languages = (cls = '') => html`<label class="lang-pick ${cls}"><span class="offscreen">Language</span><select data-language>${I18n.LANGS.map(l => html`<option value="${l.code}" title="${l.name}" ${l.code === I18n.lang ? new Html('selected') : ''}>${l.short}</option>`)}</select>${icon('chevron-down', 'i-12')}</label>`;
   const lookButton = () => { const dark = Theme.shown === 'dark'; return html`<button type="button" class="btn-icon" data-act="look" aria-label="${dark ? 'Use the light look' : 'Use the dark look'}">${icon(dark ? 'sun' : 'moon')}</button>`; };
 
+  /* What the menu and the top bar show about me. They are only drawn again when this changes, so an open menu stays open. */
+  let drawn = ''; const about = u => JSON.stringify(u && [u.full_name, u.username, u.avatar_url, u.verified, u.is_admin]);
   function draw() {
-    const me = App.user, more = Live.now || {};
+    const me = App.user, more = Live.now || {}; drawn = about(me);
     show('#sidebar', html`<div class="side-top">${brand}<button type="button" class="btn-icon only-small" data-act="menu" aria-label="Close the menu">${icon('x')}</button></div><div class="weave"></div>
       <nav class="side-nav" aria-label="Main menu">${NAV.map(g => html`<p data-i18n>${g.title}</p>${g.items.filter(seen).map(i => html`<a href="${i.page}" class="${on(i) ? 'on' : ''}" ${on(i) ? new Html('aria-current="page"') : ''}>${icon(i.icon)}<span class="grow cut" data-i18n>${i.name}</span>${i.count && html`<b class="pill" data-count="${i.count}" hidden></b>`}</a>`)}`)}</nav>
       <div class="side-foot"><a class="btn wide" href="upload.html">${icon('plus')} <span data-i18n>Upload</span></a><button type="button" class="btn btn-quiet wide" data-act="install" ${window.installPrompt ? '' : new Html('hidden')}>${icon('download')} Install the app</button></div>`);
@@ -63,7 +65,7 @@ const Shell = (() => {
   });
   document.addEventListener('change', e => { if (e.target.matches('[data-language]')) { I18n.set(e.target.value); $$('[data-language]').forEach(s => { s.value = I18n.lang; }); } });
   document.addEventListener('themechange', () => { if ($('#lookSpot')) show('#lookSpot', lookButton()); });
-  document.addEventListener('userchange', () => { if (App.user && $('#sidebar')) draw(); });
+  document.addEventListener('userchange', () => { if (App.user && $('#sidebar') && about(App.user) !== drawn) draw(); });
   document.addEventListener('live', e => counts(e.detail.now));
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.installPrompt = e; const b = $('[data-act="install"]'); if (b) b.hidden = false; });
 
